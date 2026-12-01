@@ -1,29 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Clock, Copy, Ticket } from "lucide-react";
+import { Clock, Ticket } from "lucide-react";
 import { useOfferCountdown } from "@/utils/offer-timer";
 
-const COUPON_TIERS = [
-  { code: "BUY3", label: "Buy 3: ₹100 off/hoodie" },
-  { code: "BUY5", label: "Buy 5: ₹150 off/hoodie" },
+const OFFER_TIERS = [
+  { tag: "BUY 3", label: "Buy 3: ₹100 off/hoodie" },
+  { tag: "BUY 5", label: "Buy 5: ₹150 off/hoodie" },
 ] as const;
 
 export default function PromoBanner() {
   const countdown = useOfferCountdown();
   const expired = Boolean(countdown?.expired);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
-
-  const handleCopy = async (code: string) => {
-    if (expired) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedCode(code);
-      setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 1800);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
 
   const pad = (n: number) => String(n).padStart(2, "0");
   const timerUnits = [
@@ -64,29 +51,18 @@ export default function PromoBanner() {
             </p>
             {!expired && (
               <div className="mt-2.5 flex flex-wrap items-center justify-center md:justify-start gap-2">
-                {COUPON_TIERS.map((tier) => {
-                  const isCopied = copiedCode === tier.code;
-                  return (
-                    <button
-                      key={tier.code}
-                      type="button"
-                      onClick={() => handleCopy(tier.code)}
-                      title={`Click to copy coupon code ${tier.code}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/14 hover:bg-white/22 border border-[#FAF6EE]/25 text-[11px] font-semibold text-[#FAF6EE] transition-colors cursor-pointer"
-                    >
-                      <Ticket size={11} className="text-[#F6D78E] shrink-0" />
-                      <span className="bg-[#F6D78E] text-[#1E1614] px-1.5 py-0.2 rounded-full text-[10px] font-extrabold tracking-wider">
-                        {isCopied ? "COPIED" : tier.code}
-                      </span>
-                      <span className="text-[#FAF6EE]">{tier.label}</span>
-                      {isCopied ? (
-                        <Check size={11} className="text-[#F6D78E] shrink-0" />
-                      ) : (
-                        <Copy size={11} className="text-[#F6D78E]/85 shrink-0" />
-                      )}
-                    </button>
-                  );
-                })}
+                {OFFER_TIERS.map((tier) => (
+                  <div
+                    key={tier.tag}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/14 border border-[#FAF6EE]/25 text-[11px] font-semibold text-[#FAF6EE]"
+                  >
+                    <Ticket size={11} className="text-[#F6D78E] shrink-0" />
+                    <span className="bg-[#F6D78E] text-[#1E1614] px-1.5 py-0.2 rounded-full text-[10px] font-extrabold tracking-wider">
+                      {tier.tag}
+                    </span>
+                    <span className="text-[#FAF6EE]">{tier.label}</span>
+                  </div>
+                ))}
               </div>
             )}
           </div>

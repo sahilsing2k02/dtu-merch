@@ -1,3 +1,5 @@
+import { normalizeCouponCode } from "./coupon";
+
 export interface SheetReservationPayload {
   reservationId: string;
   customerName: string;
@@ -14,6 +16,7 @@ export interface SheetReservationPayload {
   totalAmount: number;
   pickupPoint: string;
   timestampIst: string;
+  couponCode?: string;
 }
 
 function parseRupeeAmount(val: unknown): number {
@@ -62,6 +65,7 @@ export function sheetPayloadFromNotifyFields(
     totalAmount: parseRupeeAmount(fields.Total_Amount),
     pickupPoint: String(fields.Pickup_Point || ""),
     timestampIst: String(fields["Timestamp (IST)"] || ""),
+    couponCode: normalizeCouponCode(String(fields.Coupon_Applied || fields.Coupon_Code || "")),
   };
 }
 
@@ -72,10 +76,15 @@ export async function appendToGoogleSheet(payload: SheetReservationPayload) {
     return { ok: true as const, configured: false as const };
   }
 
+  const safePayload: SheetReservationPayload = {
+    ...payload,
+    couponCode: normalizeCouponCode(payload.couponCode),
+  };
+
   const res = await fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(safePayload),
     redirect: "follow",
   });
 

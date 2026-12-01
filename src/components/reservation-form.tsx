@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { X, CheckCircle, MessageCircle, Minus, Plus } from "lucide-react";
 import { useCart, getItemAdvancePerUnit, calculateCheckoutTotals } from "@/store/cart-context";
 import { HOODIE_DESIGNS, PICKUP_POINTS } from "@/data/products";
+import { normalizeCouponCode } from "@/utils/coupon";
 import { sendEmailNotification } from "@/utils/notify";
 
 function createReservationId(): string {
@@ -19,16 +20,16 @@ interface Props {
 
 export default function ReservationForm({ onClose, appliedCoupon }: Props) {
   const { items, updateQty, clearCart } = useCart();
+  const storedCoupon = normalizeCouponCode(appliedCoupon);
   const {
     totalItems,
     subtotal,
-    couponDiscount,
     bulkPerUnit,
     bulkDiscount,
     finalTotal: effectiveTotal,
     advancePayable,
     balanceAmount,
-  } = calculateCheckoutTotals(items, !!appliedCoupon);
+  } = calculateCheckoutTotals(items, false);
 
   // Compute jersey / hoodie counts grouped by each product edition
   const productCounts = HOODIE_DESIGNS.map((design) => ({
@@ -158,6 +159,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
       totalAmount: effectiveTotal,
       pickupPoint: form.pickup,
       timestampIst,
+      couponCode: storedCoupon,
     };
 
     let sheetsOk = false;
@@ -189,9 +191,8 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
         Pickup_Point: form.pickup,
         Total_Hoodies_Jerseys: totalItems,
         Jerseys_By_Product: productSummaryLabel || `${totalItems}`,
-        Coupon_Applied: appliedCoupon || "None",
+        Coupon_Applied: storedCoupon,
         Subtotal_MRP: `₹${subtotal.toLocaleString("en-IN")}`,
-        Coupon_Discount: couponDiscount > 0 ? `-₹${couponDiscount.toLocaleString("en-IN")}` : "₹0",
         Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit} off × ${totalItems})` : "₹0",
         Items_Ordered: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
         Total_Amount: `₹${effectiveTotal.toLocaleString("en-IN")}`,
@@ -294,10 +295,10 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
                   <strong>₹{(i.price * i.qty).toLocaleString("en-IN")}</strong>
                 </p>
               ))}
-              {couponDiscount > 0 && (
+              {storedCoupon && (
                 <p className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
-                  <span>Coupon Discount ({appliedCoupon}):</span>
-                  <span>-₹{couponDiscount.toLocaleString("en-IN")}</span>
+                  <span>Coupon:</span>
+                  <span className="font-mono">{storedCoupon}</span>
                 </p>
               )}
               {bulkDiscount > 0 && (
@@ -545,10 +546,10 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
                   <span>Subtotal (MRP):</span>
                   <span className="font-medium text-[#1E1614]">₹{subtotal.toLocaleString("en-IN")}</span>
                 </p>
-                {couponDiscount > 0 && (
+                {storedCoupon && (
                   <p className="flex items-center justify-between text-emerald-700 font-semibold">
-                    <span>Coupon Discount ({appliedCoupon}):</span>
-                    <span>-₹{couponDiscount.toLocaleString("en-IN")}</span>
+                    <span>Coupon:</span>
+                    <span className="font-mono">{storedCoupon}</span>
                   </p>
                 )}
                 {bulkDiscount > 0 && (

@@ -77,6 +77,15 @@ function doPost(e) {
       data.timestampIst || ""
     ]]);
 
+    // Column Q (17): Coupon Code only (leave Col P Call Status untouched)
+    var couponHeader = sheet.getRange(2, 17);
+    if (!couponHeader.getValue()) {
+      couponHeader.setValue("Coupon Code");
+    }
+    var rawCoupon = String(data.couponCode || "").trim().toUpperCase();
+    var cleanCoupon = /^2[A-Z0-9]{3}A[A-Z0-9]$/.test(rawCoupon) ? rawCoupon : "";
+    sheet.getRange(targetRow, 17).setValue(cleanCoupon);
+
     return ContentService
       .createTextOutput(JSON.stringify({ ok: true, row: targetRow }))
       .setMimeType(ContentService.MimeType.JSON);

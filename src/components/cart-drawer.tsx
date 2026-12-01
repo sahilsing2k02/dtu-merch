@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Minus, Plus, Trash2, MessageCircle, ShoppingBag, Ticket } from "lucide-react";
 import { useCart, calculateCheckoutTotals } from "@/store/cart-context";
+import { normalizeCouponCode } from "@/utils/coupon";
 import { sendEmailNotification } from "@/utils/notify";
 import { useOfferCountdown } from "@/utils/offer-timer";
 import ReservationForm from "./reservation-form";
@@ -18,12 +19,11 @@ export default function CartDrawer({ open, onClose }: Props) {
   const offerExpired = Boolean(countdown?.expired);
   const [showForm, setShowForm] = useState(false);
   const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   if (!open) return null;
 
-  const activeBundleCode =
-    offerExpired ? undefined : totalItems >= 5 ? "BUY5" : totalItems >= 3 ? "BUY3" : undefined;
   const WHATSAPP_NUM = "919625609307";
 
   const {
@@ -37,46 +37,24 @@ export default function CartDrawer({ open, onClose }: Props) {
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
-    if (offerExpired) {
+    const raw = couponInput.trim().toUpperCase();
+    if (!raw) {
+      setAppliedCoupon("");
+      setCouponFeedback({ ok: false, text: "Enter a coupon code in 2XXXAX format." });
+      return;
+    }
+    const normalized = normalizeCouponCode(raw);
+    if (!normalized) {
+      setAppliedCoupon("");
       setCouponFeedback({
         ok: false,
-        text: "Launch drop closed on 4 Dec 2026, 11:59 PM IST.",
+        text: "Invalid code. Use 2XXXAX format (e.g. 2K24A1).",
       });
       return;
     }
-    const code = couponInput.trim().toUpperCase();
-    if (code === "BUY3") {
-      if (totalItems >= 3) {
-        setCouponFeedback({
-          ok: true,
-          text: `✓ BUY3 active: ₹100 off per hoodie (-₹${(100 * totalItems).toLocaleString("en-IN")})`,
-        });
-      } else {
-        setCouponFeedback({
-          ok: false,
-          text: `BUY3 requires 3 hoodies — add ${3 - totalItems} more for ₹100 off/hoodie!`,
-        });
-      }
-      return;
-    }
-    if (code === "BUY5") {
-      if (totalItems >= 5) {
-        setCouponFeedback({
-          ok: true,
-          text: `✓ BUY5 active: ₹150 off per hoodie (-₹${(150 * totalItems).toLocaleString("en-IN")})`,
-        });
-      } else {
-        setCouponFeedback({
-          ok: false,
-          text: `BUY5 requires 5 hoodies — add ${5 - totalItems} more for ₹150 off/hoodie!`,
-        });
-      }
-      return;
-    }
-    setCouponFeedback({
-      ok: false,
-      text: "Invalid code. Try 'BUY3' (₹100 off/hoodie) or 'BUY5' (₹150 off/hoodie).",
-    });
+    setCouponInput(normalized);
+    setAppliedCoupon(normalized);
+    setCouponFeedback({ ok: true, text: `✓ Coupon ${normalized} saved` });
   };
 
   const buildWhatsAppOrder = () => {
@@ -87,9 +65,10 @@ export default function CartDrawer({ open, onClose }: Props) {
         ).toLocaleString("en-IN")}`
     );
     const bulkLine = bulkDiscount > 0 ? `\n🎉 *Bundle Discount (${totalItems} hoodies, -₹${bulkPerUnit}/ea): -₹${bulkDiscount.toLocaleString("en-IN")}*` : "";
+    const couponLine = appliedCoupon ? `\n🎟️ *Coupon: ${appliedCoupon}*` : "";
     const msg = `🛒 *DTU Merch Order*\n\n${lines.join(
       "\n"
-    )}${bulkLine}\n\n*Final Total: ₹${finalPrice.toLocaleString(
+    )}${bulkLine}${couponLine}\n\n*Final Total: ₹${finalPrice.toLocaleString(
       "en-IN"
     )}*\n\nPlease confirm my reservation!`;
     return `https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`;
@@ -221,10 +200,12 @@ export default function CartDrawer({ open, onClose }: Props) {
                     type="text"
                     value={couponInput}
                     onChange={(e) => {
-                      setCouponInput(e.target.value);
+                      const nextVal = e.target.value;
+                      setCouponInput(nextVal);
+                      setAppliedCoupon(normalizeCouponCode(nextVal));
                       if (couponFeedback) setCouponFeedback(null);
                     }}
-                    placeholder="Coupon code (BUY3 or BUY5)"
+                    placeholder="Coupon code (2XXXAX)"
                     className="w-full bg-[#FAF6EE] border border-[#E2D6C3] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#1E1614] uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal placeholder:text-[#A49486] focus:border-[#781215] outline-none"
                   />
                 </div>
@@ -243,9 +224,9 @@ export default function CartDrawer({ open, onClose }: Props) {
                 >
                   {couponFeedback.text}
                 </p>
-              ) : activeBundleCode ? (
+              ) : appliedCoupon ? (
                 <p className="text-[11px] font-semibold text-emerald-700">
-                  ✓ {activeBundleCode} applied automatically (₹{bulkPerUnit} off/hoodie)
+                  ✓ Coupon {appliedCoupon} saved
                 </p>
               ) : null}
             </form>
@@ -311,7 +292,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                   subject: `💬 WhatsApp Order Initiated (₹${finalPrice.toLocaleString("en-IN")})`,
                   data: {
                     Event: "Order via WhatsApp Clicked",
-                    Coupon_Applied: activeBundleCode || "None",
+                    Coupon_Applied: appliedCoupon,
                     Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit}/hoodie)` : "₹0",
                     Items: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
                     Total_Amount: `₹${finalPrice.toLocaleString("en-IN")}`,
@@ -329,7 +310,7 @@ export default function CartDrawer({ open, onClose }: Props) {
 
       {showForm && (
         <ReservationForm
-          appliedCoupon={activeBundleCode}
+          appliedCoupon={appliedCoupon || undefined}
           onClose={() => {
             setShowForm(false);
             onClose();
