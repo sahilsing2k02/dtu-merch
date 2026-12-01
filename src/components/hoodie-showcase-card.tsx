@@ -39,22 +39,23 @@ const SHADOW_CARD_CSS = `
   .wrap {
     max-width: none !important;
     margin: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: clamp(1.5rem, 3.5vw, 3.5rem) !important;
     padding: 0 !important;
-    gap: 0 !important;
   }
   .viewer {
     position: static !important;
     height: auto !important;
     min-height: 0 !important;
-    padding: 0.25rem 0.5rem 1.35rem !important;
+    padding: 0.25rem 0 0.75rem !important;
     background: transparent !important;
     border-bottom: none !important;
   }
   .stage {
-    height: clamp(19.5rem, 31vw, 25rem) !important;
-    min-height: 19.5rem !important;
+    height: clamp(23rem, 36vw, 31rem) !important;
+    min-height: 23rem !important;
   }
   .views {
     margin-top: 0.75rem !important;
@@ -236,6 +237,19 @@ const SHADOW_CARD_CSS = `
     color: #6E5D53 !important;
     margin: 0.2rem 0 0 !important;
   }
+  @media (max-width: 900px) {
+    .wrap {
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 1.25rem !important;
+    }
+    .viewer {
+      padding: 0.25rem 0.25rem 0.75rem !important;
+    }
+    .stage {
+      height: clamp(19.5rem, 58vw, 24rem) !important;
+      min-height: 19.5rem !important;
+    }
+  }
   @media (max-width: 520px) {
     .panel {
       padding: 1.1rem 1rem 1.25rem !important;
@@ -397,9 +411,8 @@ export default function HoodieShowcaseCard({
       if (!detail) return;
 
       const customLabel = detail.name
-        ? `${design.editionNumber} • ${detail.name.toUpperCase()}${
-            detail.batch ? ` (${detail.batch})` : ""
-          }`
+        ? `${design.editionNumber} • ${detail.name.toUpperCase()}${detail.batch ? ` (${detail.batch})` : ""
+        }`
         : `${design.editionNumber} • Standard`;
 
       const chosenSize = detail.size || "L";
@@ -453,7 +466,7 @@ export default function HoodieShowcaseCard({
       {/* Horizontal Close-Up Gallery Above 3D Model (with desktop alignment spacer when absent) */}
       {gallery.length > 0 ? (
         <div
-          className="grid grid-cols-3 gap-2.5 mb-3"
+          className="grid grid-cols-3 gap-2.5 mb-3 lg:max-w-[50%]"
           role="group"
           aria-label={`${design.title} detail close-up images`}
         >

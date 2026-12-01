@@ -43,7 +43,7 @@ function StorePage() {
       {/* Interactive 360° 3D Hoodie Showcase */}
       <section
         id="collection"
-        className="scroll-mt-20 max-w-5xl mx-auto px-5 md:px-8 py-10 md:py-12"
+        className="scroll-mt-20 max-w-7xl mx-auto px-5 md:px-8 py-10 md:py-12"
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
           <div>
@@ -51,7 +51,7 @@ function StorePage() {
               Customize &amp; Reserve
             </p>
             <h2 className="font-serif text-3xl md:text-4xl font-bold tracking-tight text-[#1E1614]">
-              Minimo Edition. Custom Name &amp; Batch.
+              Classico Edition. Custom Name &amp; Batch.
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-[#6E5D53] max-w-md">
@@ -60,7 +60,7 @@ function StorePage() {
           </p>
         </div>
 
-        <div className="max-w-3xl mx-auto">
+        <div className="w-full">
           {HOODIE_DESIGNS.map((design) => (
             <div key={design.id} className="min-w-0">
               <HoodieShowcaseCard
@@ -71,7 +71,7 @@ function StorePage() {
           ))}
         </div>
 
-        <Script src="/js/dtu-hoodie.js?v=48" strategy="afterInteractive" />
+        <Script src="/js/dtu-hoodie.js?v=49" strategy="afterInteractive" />
       </section>
 
       {/* Heritage / About section */}

@@ -203,7 +203,7 @@ export default function CartDrawer({ open, onClose }: Props) {
             </div>
 
             <p className="text-[10px] text-[#6E5D53] tracking-[0.12em] uppercase">
-              Minimo ₹600 advance (₹700 w/ custom name)
+              Classico ₹600 advance (₹700 w/ custom name)
             </p>
 
             <button

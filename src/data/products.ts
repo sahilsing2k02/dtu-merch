@@ -63,9 +63,9 @@ export const PICKUP_POINTS = [
 export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
   {
     id: "heritage-design-2",
-    editionNumber: "Minimo",
+    editionNumber: "Classico",
     editionTag: "Base Edition • Clean Sleeves",
-    title: "Minimo",
+    title: "Classico",
     subtitle:
       "Off-white 400 GSM fleece with clean stripeless sleeves, arched DTU Delhi front print & DelTech back seal.",
     colourwayKey: "sand",
@@ -77,17 +77,17 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
     gallery: [
       {
         src: "/images/minimo-detail-front.jpg",
-        alt: "Minimo front DTU Delhi collegiate print and red woven DTU collar tag close-up",
+        alt: "Classico front DTU Delhi collegiate print and red woven DTU collar tag close-up",
         label: "Front & Collar Tag",
       },
       {
         src: "/images/minimo-detail-back.jpg",
-        alt: "Minimo back DelTech university circular crest and double maroon lines close-up",
+        alt: "Classico back DelTech university circular crest and double maroon lines close-up",
         label: "Back Seal",
       },
       {
         src: "/images/minimo-detail-fabric.jpg",
-        alt: "Minimo 400 GSM heavy brushed cotton fleece and ribbed cuff stitching close-up",
+        alt: "Classico 400 GSM heavy brushed cotton fleece and ribbed cuff stitching close-up",
         label: "400 GSM Fleece",
       },
     ],
@@ -168,7 +168,7 @@ export const products: HoodieProduct[] = [
   },
   {
     id: "heritage-design-2",
-    name: "Minimo",
+    name: "Classico",
     subtitle:
       "Off-white 400 GSM fleece without sleeve stripes, arched DTU Delhi front print & DelTech back seal",
     price: 1299,
@@ -178,7 +178,7 @@ export const products: HoodieProduct[] = [
     image: "/images/dtu-cream-hoodie.jpg",
     colors: [
       {
-        name: "Off White • Minimo",
+        name: "Off White • Classico",
         hex: "#F5F2EB",
         stripeHex: "#781215",
         frontGradient: "from-[#F7EBDC] via-[#F2E2CC] to-[#E9D5BA]",
@@ -187,7 +187,7 @@ export const products: HoodieProduct[] = [
       },
     ],
     sizes: ["S", "M", "L", "XL", "XXL"],
-    badge: "MINIMO",
+    badge: "CLASSICO",
     frontText: ["DTU", "DELHI", "DELTECH"],
     backText: ["DELTECH", "SEAL"],
     backSubtext: "Delhi Technological University",

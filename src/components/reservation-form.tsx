@@ -116,8 +116,8 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
       new Set(
         items.map((i) => {
           const low = `${i.productId} ${i.name}`.toLowerCase();
-          if (low.includes("minimo") || low.includes("design-2") || low.includes("plain")) return "Minimo";
-          if (low.includes("classico") || low.includes("1941")) return "Classico";
+          if (low.includes("minimo") || low.includes("plain")) return "Minimo";
+          if (low.includes("classico") || low.includes("design-2") || low.includes("1941")) return "Classico";
           return i.name;
         })
       )
@@ -375,7 +375,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
             <p className="text-xs text-[#6E5D53] leading-relaxed">
-              Pay the advance via UPI to reserve (<strong className="text-[#1E1614]">Minimo: ₹600</strong> / ₹700 w/ name) and pay the remaining balance when collecting your hoodie.
+              Pay the advance via UPI to reserve (<strong className="text-[#1E1614]">Classico: ₹600</strong> / ₹700 w/ name) and pay the remaining balance when collecting your hoodie.
             </p>
 
             <div>
