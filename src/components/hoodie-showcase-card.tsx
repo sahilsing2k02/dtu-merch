@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Rotate3d, X, ZoomIn } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Rotate3d, X, ZoomIn } from "lucide-react";
 import type { HoodieDesignSpec } from "@/data/products";
 import { useCart } from "@/store/cart-context";
+import { useOfferCountdown } from "@/utils/offer-timer";
 
 
 interface DtuAddToCartDetail {
@@ -295,6 +296,15 @@ export default function HoodieShowcaseCard({
   onItemAdded,
 }: HoodieShowcaseCardProps) {
   const { addItem } = useCart();
+  const countdown = useOfferCountdown();
+  const offerExpired = Boolean(countdown?.expired);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const reminderUnits = [
+    { label: "Days", value: countdown ? pad(countdown.days) : "--" },
+    { label: "Hrs", value: countdown ? pad(countdown.hours) : "--" },
+    { label: "Min", value: countdown ? pad(countdown.minutes) : "--" },
+    { label: "Sec", value: countdown ? pad(countdown.seconds) : "--" },
+  ];
   const hoodieRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [activeZoomIdx, setActiveZoomIdx] = useState<number | null>(null);
@@ -463,47 +473,99 @@ export default function HoodieShowcaseCard({
         </span>
       </header>
 
-      {/* Horizontal Close-Up Gallery Above 3D Model (with desktop alignment spacer when absent) */}
-      {gallery.length > 0 ? (
-        <div
-          className="grid grid-cols-3 gap-2.5 mb-3 lg:max-w-[50%]"
-          role="group"
-          aria-label={`${design.title} detail close-up images`}
-        >
-          {gallery.map((shot, idx) => (
-            <button
-              key={shot.src}
-              type="button"
-              onClick={() => openZoom(idx)}
-              className="group relative h-20 sm:h-24 rounded-2xl overflow-hidden border border-[#E2D6C3] bg-white shadow-xs hover:border-[#781215] transition-all cursor-zoom-in text-left"
-              aria-label={`Zoom in: ${shot.label}`}
-            >
-              <Image
-                src={shot.src}
-                alt={shot.alt}
-                fill
-                sizes="(max-width: 1024px) 32vw, 210px"
-                className="object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#1E1614]/70 via-[#1E1614]/25 to-transparent"
-              />
-              <span className="absolute bottom-1.5 left-2 right-7 text-[10px] font-semibold tracking-wide text-[#FAF6EE] truncate">
-                {shot.label}
-              </span>
-              <span
-                aria-hidden="true"
-                className="absolute bottom-1.5 right-1.5 w-5 h-5 rounded-full bg-white/90 text-[#781215] flex items-center justify-center shadow-xs group-hover:bg-[#781215] group-hover:text-[#FAF6EE] transition-colors"
+      {/* Row 2: Close-Up Gallery (Left) + Classy Offer Timer Reminder (Right) aligned with split columns */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-3 lg:gap-[clamp(1.5rem,3.5vw,3.5rem)] mb-4 items-stretch">
+        {gallery.length > 0 ? (
+          <div
+            className="grid grid-cols-3 gap-2.5"
+            role="group"
+            aria-label={`${design.title} detail close-up images`}
+          >
+            {gallery.map((shot, idx) => (
+              <button
+                key={shot.src}
+                type="button"
+                onClick={() => openZoom(idx)}
+                className="group relative h-20 sm:h-24 rounded-2xl overflow-hidden border border-[#E2D6C3] bg-white shadow-xs hover:border-[#781215] transition-all cursor-zoom-in text-left"
+                aria-label={`Zoom in: ${shot.label}`}
               >
-                <ZoomIn size={11} />
+                <Image
+                  src={shot.src}
+                  alt={shot.alt}
+                  fill
+                  sizes="(max-width: 1024px) 32vw, 210px"
+                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#1E1614]/70 via-[#1E1614]/25 to-transparent"
+                />
+                <span className="absolute bottom-1.5 left-2 right-7 text-[10px] font-semibold tracking-wide text-[#FAF6EE] truncate">
+                  {shot.label}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-1.5 right-1.5 w-5 h-5 rounded-full bg-white/90 text-[#781215] flex items-center justify-center shadow-xs group-hover:bg-[#781215] group-hover:text-[#FAF6EE] transition-colors"
+                >
+                  <ZoomIn size={11} />
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div aria-hidden="true" className="hidden lg:block lg:h-24" />
+        )}
+
+        {/* Classy Offer Countdown Reminder */}
+        <aside
+          aria-label="Launch offer reminder countdown"
+          className="relative overflow-hidden rounded-2xl bg-white border border-[#E2D6C3] shadow-xs px-4 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 lg:h-24"
+        >
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-[#781215]"
+          />
+          <div className="pl-1.5 min-w-0">
+            <div className="inline-flex items-center gap-1.5">
+              {!offerExpired && (
+                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#781215] opacity-60" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#781215]" />
+                </span>
+              )}
+              <Clock size={12} className="text-[#781215] shrink-0" />
+              <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-[#781215]">
+                {offerExpired ? "Offer Ended" : "Launch Offer Ends In"}
               </span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div aria-hidden="true" className="hidden lg:block lg:h-24 lg:mb-3" />
-      )}
+            </div>
+            <p className="font-serif italic text-base sm:text-[1.0625rem] font-semibold text-[#1E1614] leading-tight mt-0.5 truncate">
+              {offerExpired
+                ? "Closed 4 Dec, 11:59 PM IST"
+                : "Ends 4 Dec, 11:59 PM IST"}
+            </p>
+          </div>
+
+          <div
+            className={`grid grid-cols-4 gap-1.5 shrink-0 w-full sm:w-auto ${
+              offerExpired ? "opacity-60" : ""
+            }`}
+          >
+            {reminderUnits.map((unit) => (
+              <div
+                key={unit.label}
+                className="rounded-xl bg-[#FAF6EE] border border-[#E2D6C3] px-2 sm:px-2.5 py-1.5 text-center min-w-[2.75rem]"
+              >
+                <p className="font-serif text-lg sm:text-xl font-bold leading-none tabular-nums text-[#781215]">
+                  {unit.value}
+                </p>
+                <p className="text-[8px] font-bold tracking-[0.12em] uppercase text-[#6E5D53] mt-1">
+                  {unit.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </aside>
+      </div>
 
       {/* 3D Model outside card on top + Card body (Size, Customizer, Price, CTA) directly below */}
       <dtu-hoodie
