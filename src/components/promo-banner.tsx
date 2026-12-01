@@ -44,6 +44,16 @@ export default function PromoBanner() {
                 ? "The 4 Dec 2026 (11:59 PM IST) launch window has ended."
                 : "Offer expires 4 Dec 2026 at 11:59 PM IST"}
             </p>
+            {!expired && (
+              <div className="mt-2 flex flex-wrap items-center justify-center md:justify-start gap-2">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/12 border border-[#FAF6EE]/20 text-[11px] font-semibold text-[#F6D78E]">
+                  Buy 3 → Save ₹100/hoodie
+                </span>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/12 border border-[#FAF6EE]/20 text-[11px] font-semibold text-[#F6D78E]">
+                  Buy 5 → Save ₹150/hoodie
+                </span>
+              </div>
+            )}
           </div>
 
           <div

@@ -19,14 +19,14 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://dtu-merch.vercel.app"),
   title: "DTU Merch — Official Collegiate Hoodie",
   description:
-    "400 GSM heavyweight off-white & oxblood varsity collegiate hoodie. Classico at ₹1,299 • Buy 3–4 save ₹100/hoodie, 5 or more save ₹150/hoodie.",
+    "400 GSM heavyweight off-white & oxblood varsity collegiate hoodie. Classico at ₹1,299 • Buy 3 save ₹100/hoodie, Buy 5 save ₹150/hoodie.",
   openGraph: {
     type: "website",
     url: "https://dtu-merch.vercel.app/",
     siteName: "DTU Merch",
     title: "DTU Merch — The DTU Heritage Hoodie",
     description:
-      "400 GSM DTU Minimalist Collegiate Hoodie. Classico at ₹1,299. Buy 3–4 get ₹100/ea off • 5 or more get ₹150/ea off.",
+      "400 GSM DTU Minimalist Collegiate Hoodie. Classico at ₹1,299. Buy 3 get ₹100/ea off • Buy 5 get ₹150/ea off.",
     images: [
       {
         url: "/images/dtu-share-hoodie.jpg",

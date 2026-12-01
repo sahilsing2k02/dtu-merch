@@ -180,8 +180,8 @@ export default function CartDrawer({ open, onClose }: Props) {
               ) : (
                 <p className="text-[11px] text-[#781215] font-medium">
                   {totalItems === 2
-                    ? "Add 1 more hoodie to unlock ₹100 off per hoodie (5 or more gets ₹150 off each)!"
-                    : "Bundle tip: Buy 3–4 for ₹100 off/hoodie • 5 or more for ₹150 off/hoodie"}
+                    ? "Add 1 more hoodie to unlock ₹100 off per hoodie (Buy 5 for ₹150 off each)!"
+                    : "Bundle tip: Buy 3 for ₹100 off/hoodie • Buy 5 for ₹150 off/hoodie"}
                 </p>
               )}
               <div className="flex items-center justify-between pt-1 border-t border-[#E2D6C3]">
