@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
-import { products } from "@/data/products";
+import { products, HOODIE_DESIGNS } from "@/data/products";
 
 export interface CartItem {
   productId: string;
@@ -62,11 +62,10 @@ export function getItemAdvancePerUnit(item: {
   if (typeof item.advancePerUnit === "number" && item.advancePerUnit > 0) {
     return item.advancePerUnit;
   }
-  const isMinimo =
-    item.productId === "heritage-design-2" ||
-    item.productId === "heritage-plain" ||
-    item.name.toLowerCase().includes("minimo");
-  const baseAdvance = isMinimo ? 600 : 850;
+  const designMatch = HOODIE_DESIGNS.find(
+    (d) => d.id === item.productId || d.title.toLowerCase() === item.name.toLowerCase()
+  );
+  const baseAdvance = designMatch?.baseAdvance ?? 899;
   return baseAdvance + (hasCustomBackprint(item) ? 100 : 0);
 }
 
@@ -98,9 +97,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
             const match = products.find(
               (p) => p.id === item.productId || p.name.toLowerCase() === item.name.toLowerCase()
             );
+            const designMatch = HOODIE_DESIGNS.find(
+              (d) => d.id === item.productId || d.title.toLowerCase() === item.name.toLowerCase()
+            );
             if (!match) return item;
-            const syncedPrice = match.price + (hasCustomBackprint(item) ? 100 : 0);
-            const syncedAdvance = getItemAdvancePerUnit(item);
+            const customBonus = hasCustomBackprint(item) ? 100 : 0;
+            const syncedPrice = match.price + customBonus;
+            const syncedAdvance = (designMatch?.baseAdvance ?? 899) + customBonus;
             return {
               ...item,
               price: syncedPrice,

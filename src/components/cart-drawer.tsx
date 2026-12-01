@@ -286,13 +286,13 @@ export default function CartDrawer({ open, onClose }: Props) {
                 <span>₹{advancePayable.toLocaleString("en-IN")}</span>
               </div>
               <div className="flex items-center justify-between text-xs text-[#6E5D53]">
-                <span>Balance on Campus Pick-up</span>
+                <span>Rest at Delivery</span>
                 <span>₹{balanceOnPickup.toLocaleString("en-IN")}</span>
               </div>
             </div>
 
             <p className="text-[10px] text-[#6E5D53] tracking-[0.12em] uppercase">
-              Classico ₹600 advance (₹700 w/ custom name)
+              Classico ₹899 advance (₹999 w/ custom name) • Rest at delivery
             </p>
 
             <button

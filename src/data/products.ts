@@ -71,7 +71,7 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
     colourwayKey: "sand",
     mrp: 1299,
     salePrice: 1299,
-    baseAdvance: 600,
+    baseAdvance: 899,
     discountPerUnit: 0,
     isReplicaPlaceholder: false,
     gallery: [

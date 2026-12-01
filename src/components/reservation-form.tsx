@@ -200,7 +200,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
         UPI_Transaction_ID_UTR: cleanUtr,
         Payment_App: form.upiApp,
         Payer_Name_Or_UPI_ID: form.payerUpiId.trim() || "Not specified",
-        Payment_Method: `₹${advancePayable.toLocaleString("en-IN")} UPI Advance (agrawalharshit324@oksbi) + ₹${balanceAmount.toLocaleString("en-IN")} Balance on Pick-up`,
+        Payment_Method: `₹${advancePayable.toLocaleString("en-IN")} UPI Advance (agrawalharshit324@oksbi) + ₹${balanceAmount.toLocaleString("en-IN")} Rest at Delivery`,
         Target_Email: "merchdtudce@gmail.com",
       },
     });
@@ -315,7 +315,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
                 <span>₹{advancePayable.toLocaleString("en-IN")}</span>
               </p>
               <p className="font-bold text-[#6E5D53] flex items-center justify-between text-xs">
-                <span>Balance on Collection:</span>
+                <span>Rest at Delivery:</span>
                 <span>₹{balanceAmount.toLocaleString("en-IN")}</span>
               </p>
             </div>
@@ -325,7 +325,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
               Bring your DTU Student ID card to{" "}
               <strong className="text-[#1E1614]">{form.pickup}</strong>. Pay the remaining{" "}
               <strong className="text-[#1E1614]">₹{balanceAmount.toLocaleString("en-IN")}</strong>{" "}
-              via UPI or Cash on collection.
+              via UPI or Cash at the time of delivery.
             </div>
 
             <div className="bg-[#1E8E4E]/8 border border-[#1E8E4E]/25 rounded-2xl p-4 mb-4 text-left space-y-3">
@@ -375,7 +375,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
             <p className="text-xs text-[#6E5D53] leading-relaxed">
-              Pay the advance via UPI to reserve (<strong className="text-[#1E1614]">Classico: ₹600</strong> / ₹700 w/ name) and pay the remaining balance when collecting your hoodie.
+              Pay the advance via UPI to reserve (<strong className="text-[#1E1614]">Classico: ₹899</strong> / ₹999 w/ name) and pay the remaining balance at the time of delivery.
             </p>
 
             <div>
@@ -566,7 +566,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
                   <span>₹{advancePayable.toLocaleString("en-IN")}</span>
                 </p>
                 <p className="font-bold text-[#1E1614] flex items-center justify-between">
-                  <span>Balance Due on Collection:</span>
+                  <span>Rest at Delivery:</span>
                   <span>₹{balanceAmount.toLocaleString("en-IN")}</span>
                 </p>
               </div>
