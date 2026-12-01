@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, Minus, Plus, Trash2, MessageCircle, ShoppingBag } from "lucide-react";
+import { X, Minus, Plus, Trash2, MessageCircle, ShoppingBag, Ticket } from "lucide-react";
 import { useCart, calculateCheckoutTotals } from "@/store/cart-context";
 import { sendEmailNotification } from "@/utils/notify";
 import { useOfferCountdown } from "@/utils/offer-timer";
@@ -17,9 +17,13 @@ export default function CartDrawer({ open, onClose }: Props) {
   const countdown = useOfferCountdown();
   const offerExpired = Boolean(countdown?.expired);
   const [showForm, setShowForm] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   if (!open) return null;
 
+  const activeBundleCode =
+    offerExpired ? undefined : totalItems >= 5 ? "BUY5" : totalItems >= 3 ? "BUY3" : undefined;
   const WHATSAPP_NUM = "919625609307";
 
   const {
@@ -30,6 +34,50 @@ export default function CartDrawer({ open, onClose }: Props) {
     advancePayable,
     balanceAmount: balanceOnPickup,
   } = calculateCheckoutTotals(items, false);
+
+  const handleApplyCoupon = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (offerExpired) {
+      setCouponFeedback({
+        ok: false,
+        text: "Launch drop closed on 4 Dec 2026, 11:59 PM IST.",
+      });
+      return;
+    }
+    const code = couponInput.trim().toUpperCase();
+    if (code === "BUY3") {
+      if (totalItems >= 3) {
+        setCouponFeedback({
+          ok: true,
+          text: `✓ BUY3 active: ₹100 off per hoodie (-₹${(100 * totalItems).toLocaleString("en-IN")})`,
+        });
+      } else {
+        setCouponFeedback({
+          ok: false,
+          text: `BUY3 requires 3 hoodies — add ${3 - totalItems} more for ₹100 off/hoodie!`,
+        });
+      }
+      return;
+    }
+    if (code === "BUY5") {
+      if (totalItems >= 5) {
+        setCouponFeedback({
+          ok: true,
+          text: `✓ BUY5 active: ₹150 off per hoodie (-₹${(150 * totalItems).toLocaleString("en-IN")})`,
+        });
+      } else {
+        setCouponFeedback({
+          ok: false,
+          text: `BUY5 requires 5 hoodies — add ${5 - totalItems} more for ₹150 off/hoodie!`,
+        });
+      }
+      return;
+    }
+    setCouponFeedback({
+      ok: false,
+      text: "Invalid code. Try 'BUY3' (₹100 off/hoodie) or 'BUY5' (₹150 off/hoodie).",
+    });
+  };
 
   const buildWhatsAppOrder = () => {
     const lines = items.map(
@@ -161,6 +209,47 @@ export default function CartDrawer({ open, onClose }: Props) {
 
         {items.length > 0 && (
           <div className="border-t border-[#E2D6C3] bg-white px-6 py-5 space-y-3">
+            {/* Coupon code input */}
+            <form onSubmit={handleApplyCoupon} className="space-y-1.5">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Ticket
+                    size={13}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#781215] pointer-events-none"
+                  />
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => {
+                      setCouponInput(e.target.value);
+                      if (couponFeedback) setCouponFeedback(null);
+                    }}
+                    placeholder="Coupon code (BUY3 or BUY5)"
+                    className="w-full bg-[#FAF6EE] border border-[#E2D6C3] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#1E1614] uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal placeholder:text-[#A49486] focus:border-[#781215] outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-[#FAF6EE] hover:bg-[#F3ECE0] border border-[#E2D6C3] rounded-xl text-xs font-bold text-[#781215] transition-colors cursor-pointer"
+                >
+                  Apply
+                </button>
+              </div>
+              {couponFeedback ? (
+                <p
+                  className={`text-[11px] font-semibold ${
+                    couponFeedback.ok ? "text-emerald-700" : "text-[#781215]"
+                  }`}
+                >
+                  {couponFeedback.text}
+                </p>
+              ) : activeBundleCode ? (
+                <p className="text-[11px] font-semibold text-emerald-700">
+                  ✓ {activeBundleCode} applied automatically (₹{bulkPerUnit} off/hoodie)
+                </p>
+              ) : null}
+            </form>
+
             {offerExpired && (
               <p className="text-[11px] font-semibold text-[#781215]">
                 Launch drop closed on 4 Dec 2026, 11:59 PM IST
@@ -222,7 +311,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                   subject: `💬 WhatsApp Order Initiated (₹${finalPrice.toLocaleString("en-IN")})`,
                   data: {
                     Event: "Order via WhatsApp Clicked",
-                    Coupon_Applied: "None",
+                    Coupon_Applied: activeBundleCode || "None",
                     Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit}/hoodie)` : "₹0",
                     Items: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
                     Total_Amount: `₹${finalPrice.toLocaleString("en-IN")}`,
@@ -240,6 +329,7 @@ export default function CartDrawer({ open, onClose }: Props) {
 
       {showForm && (
         <ReservationForm
+          appliedCoupon={activeBundleCode}
           onClose={() => {
             setShowForm(false);
             onClose();
