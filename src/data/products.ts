@@ -98,46 +98,6 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
       { label: "Clean Sleeves", detail: "Minimalist stripeless look" },
     ],
   },
-  {
-    id: "heritage-1941",
-    editionNumber: "Classico",
-    editionTag: "Premium Edition • Stitched Stripes",
-    title: "Classico",
-    subtitle:
-      "400 GSM heavyweight brushed fleece with oxblood varsity sleeve stripes, front collegiate mark & DelTech back seal.",
-    colourwayKey: "cream",
-    mrp: 1399,
-    salePrice: 1099,
-    baseAdvance: 850,
-    discountPerUnit: 300,
-    gallery: [
-      {
-        src: "/images/classico-detail-front.jpg",
-        alt: "Classico front DTU Delhi collegiate print, stitched oxblood sleeve stripe, and red woven DTU collar tag close-up",
-        label: "Front & Collar Tag",
-      },
-      {
-        src: "/images/classico-detail-back.jpg",
-        alt: "Classico back DelTech university circular crest, double maroon lines, and oxblood sleeve stripes close-up",
-        label: "Back Seal",
-      },
-      {
-        src: "/images/classico-detail-stripe.jpg",
-        alt: "Classico cut-and-sewn stitched oxblood sleeve stripe and ribbed cuff close-up",
-        label: "Stitched Stripe",
-      },
-    ],
-    highlights: [
-      { label: "400 GSM Fleece", detail: "Heavyweight combed cotton" },
-      { label: "High-Density Prints", detail: "Crisp, fade-proof crest & arch" },
-      { label: "Brushed Comfort", detail: "Soft fleece & ribbed cuffs" },
-      {
-        label: "Stitched Sleeve Stripes",
-        detail: "Cut & sewn oxblood stripes — not printed",
-        highlight: true,
-      },
-    ],
-  },
 ];
 
 export const COMPARISON_CHECKLIST: ComparisonRow[] = [

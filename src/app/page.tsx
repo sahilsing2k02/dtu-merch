@@ -40,36 +40,29 @@ function StorePage() {
       <PromoBanner />
       <HeroSection />
 
-      {/* Side-by-Side 360° Interactive 3D Hoodie Cards & Difference Checklist */}
+      {/* Interactive 360° 3D Hoodie Showcase */}
       <section
         id="collection"
-        className="scroll-mt-20 max-w-7xl mx-auto px-5 md:px-8 py-10 md:py-12"
+        className="scroll-mt-20 max-w-5xl mx-auto px-5 md:px-8 py-10 md:py-12"
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
           <div>
             <p className="text-[11px] tracking-[0.24em] text-[#781215] font-bold uppercase mb-1.5">
-              Compare &amp; Customize
+              Customize &amp; Reserve
             </p>
             <h2 className="font-serif text-3xl md:text-4xl font-bold tracking-tight text-[#1E1614]">
-              Two Editions. Custom Name &amp; Batch.
+              Minimo Edition. Custom Name &amp; Batch.
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-[#6E5D53] max-w-md">
-            Rotate both 3D hoodies side by side, preview your name &amp; B.Tech
-            batch on the back, and compare what each design includes below.
+            Rotate the 3D hoodie 360°, preview your name &amp; B.Tech batch on
+            the back, and customize your fit below.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-[#D9C8B2] items-start">
-          {HOODIE_DESIGNS.map((design, idx) => (
-            <div
-              key={design.id}
-              className={
-                idx === 0
-                  ? "pb-8 lg:pb-0 lg:pr-8 min-w-0"
-                  : "pt-8 lg:pt-0 lg:pl-8 min-w-0"
-              }
-            >
+        <div className="max-w-3xl mx-auto">
+          {HOODIE_DESIGNS.map((design) => (
+            <div key={design.id} className="min-w-0">
               <HoodieShowcaseCard
                 design={design}
                 onItemAdded={handleItemAdded}

@@ -47,14 +47,14 @@ export default function PromoBanner() {
             {/* Left: Offer Headline */}
             <div className="text-center md:text-left">
               <p className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#781215] leading-none">
-                {expired ? "Offer Expired" : "Starting ₹799"}
+                {expired ? "Offer Expired" : "Only ₹799"}
               </p>
               <p className="text-[#1E1614] text-base sm:text-lg font-semibold mt-1.5">
                 {expired ? (
-                  <>Minimo ₹1,099 • Classico ₹1,399 (Standard MRP)</>
+                  <>Minimo ₹1,099 (Standard MRP)</>
                 ) : (
                   <>
-                    Minimo ₹799 <span className="line-through opacity-65">₹1,099</span> • Classico ₹1,099 <span className="line-through opacity-65">₹1,399</span>
+                    Minimo ₹799 <span className="line-through opacity-65">₹1,099</span> • 400 GSM Combed Fleece
                   </>
                 )}
               </p>

@@ -20,7 +20,7 @@ export default function CartDrawer({ open, onClose }: Props) {
   const [couponCode, setCouponCode] = useState("DTU33");
   const [appliedCode, setAppliedCode] = useState("DTU33");
   const [discountApplied, setDiscountApplied] = useState(true);
-  const [couponMsg, setCouponMsg] = useState("✓ DTU33 pre-applied! Minimo from ₹799 • Classico from ₹1,099");
+  const [couponMsg, setCouponMsg] = useState("✓ DTU33 pre-applied! Minimo at ₹799");
 
   if (!open) return null;
 
@@ -39,7 +39,7 @@ export default function CartDrawer({ open, onClose }: Props) {
     if (normalized === "DTU33" || normalized === "DTU10") {
       setAppliedCode(normalized);
       setDiscountApplied(true);
-      setCouponMsg(`✓ ${normalized} applied! Minimo from ₹799 • Classico from ₹1,099`);
+      setCouponMsg(`✓ ${normalized} applied! Minimo at ₹799`);
     } else {
       setAppliedCode("");
       setDiscountApplied(false);
@@ -252,7 +252,7 @@ export default function CartDrawer({ open, onClose }: Props) {
             </div>
 
             <p className="text-[10px] text-[#6E5D53] tracking-[0.12em] uppercase">
-              Minimo ₹600 (₹700 w/ name) • Classico ₹850 (₹950 w/ name) advance
+              Minimo ₹600 advance (₹700 w/ custom name)
             </p>
 
             <button

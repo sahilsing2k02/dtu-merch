@@ -375,7 +375,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
             <p className="text-xs text-[#6E5D53] leading-relaxed">
-              Pay the advance via UPI to reserve (<strong className="text-[#1E1614]">Minimo: ₹600</strong> / ₹700 w/ name • <strong className="text-[#1E1614]">Classico: ₹850</strong> / ₹950 w/ name) and pay the remaining balance when collecting your hoodie.
+              Pay the advance via UPI to reserve (<strong className="text-[#1E1614]">Minimo: ₹600</strong> / ₹700 w/ name) and pay the remaining balance when collecting your hoodie.
             </p>
 
             <div>
@@ -475,7 +475,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
                   Total: {totalItems}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className={`grid gap-2 ${productCounts.length > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
                 {productCounts.map((p) => (
                   <div
                     key={p.id}
