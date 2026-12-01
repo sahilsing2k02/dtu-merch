@@ -33,11 +33,11 @@ export default function Navbar({ onCartOpen, onSizeGuideOpen }: NavbarProps) {
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FAF6EE] border border-[#781215]/30 text-sm font-semibold text-[#1E1614] shadow-xs whitespace-nowrap">
               <Tag size={15} className="text-[#781215] shrink-0" />
               <span>
-                <strong className="text-[#781215] font-bold">Buy 3:</strong> ₹50 off/hoodie
+                <strong className="text-[#781215] font-bold">Buy 3–4:</strong> ₹100 off/hoodie
               </span>
               <span className="text-[#D9C8B2]">•</span>
               <span>
-                <strong className="text-[#781215] font-bold">More than 3:</strong> ₹100 off/hoodie
+                <strong className="text-[#781215] font-bold">5 or more:</strong> ₹150 off/hoodie
               </span>
             </span>
           </div>
@@ -84,11 +84,11 @@ export default function Navbar({ onCartOpen, onSizeGuideOpen }: NavbarProps) {
       <div className="lg:hidden border-t border-[#E2D6C3]/80 bg-[#FAF6EE] px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold text-[#1E1614] flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <Tag size={14} className="text-[#781215] shrink-0" />
         <span>
-          <strong className="text-[#781215] font-bold">Buy 3:</strong> ₹50 off/hoodie
+          <strong className="text-[#781215] font-bold">Buy 3–4:</strong> ₹100 off/hoodie
         </span>
         <span className="text-[#D9C8B2]">•</span>
         <span>
-          <strong className="text-[#781215] font-bold">More than 3:</strong> ₹100 off/hoodie
+          <strong className="text-[#781215] font-bold">5 or more:</strong> ₹150 off/hoodie
         </span>
       </div>
 

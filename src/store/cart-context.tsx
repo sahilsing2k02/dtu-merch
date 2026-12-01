@@ -15,8 +15,8 @@ export interface CartItem {
 }
 
 export function getBulkDiscountPerUnit(totalItems: number): number {
-  if (totalItems >= 4) return 100;
-  if (totalItems === 3) return 50;
+  if (totalItems >= 5) return 150;
+  if (totalItems >= 3) return 100;
   return 0;
 }
 
