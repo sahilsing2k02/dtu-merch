@@ -24,7 +24,7 @@ export function calculateCheckoutTotals(items: CartItem[], isCouponApplied: bool
   const totalItems = items.reduce((s, i) => s + i.qty, 0);
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   const couponDiscount = isCouponApplied
-    ? Math.min(subtotal, items.reduce((s, i) => s + (i.discountPerUnit ?? 300) * i.qty, 0))
+    ? Math.min(subtotal, items.reduce((s, i) => s + (i.discountPerUnit ?? 0) * i.qty, 0))
     : 0;
   const afterCoupon = Math.max(0, subtotal - couponDiscount);
   const bulkPerUnit = getBulkDiscountPerUnit(totalItems);
@@ -134,7 +134,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addItem = useCallback((item: Omit<CartItem, "qty">) => {
     const match = products.find((p) => p.id === item.productId) || products[0];
     const catalogPrice = item.price > 0 ? item.price : (match?.price ?? item.price);
-    const discountPerUnit = match?.discountPerUnit ?? item.discountPerUnit ?? 300;
+    const discountPerUnit = match?.discountPerUnit ?? item.discountPerUnit ?? 0;
     const advancePerUnit = getItemAdvancePerUnit(item);
     const normalizedItem = { ...item, price: catalogPrice, discountPerUnit, advancePerUnit };
     setItems((prev) => {

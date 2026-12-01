@@ -71,7 +71,7 @@ function StorePage() {
           ))}
         </div>
 
-        <Script src="/js/dtu-hoodie.js?v=47" strategy="afterInteractive" />
+        <Script src="/js/dtu-hoodie.js?v=48" strategy="afterInteractive" />
       </section>
 
       {/* Heritage / About section */}

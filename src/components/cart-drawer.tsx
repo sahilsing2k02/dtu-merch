@@ -17,45 +17,19 @@ export default function CartDrawer({ open, onClose }: Props) {
   const countdown = useOfferCountdown();
   const offerExpired = Boolean(countdown?.expired);
   const [showForm, setShowForm] = useState(false);
-  const [couponCode, setCouponCode] = useState("DTU33");
-  const [appliedCode, setAppliedCode] = useState("DTU33");
-  const [discountApplied, setDiscountApplied] = useState(true);
-  const [couponMsg, setCouponMsg] = useState("✓ DTU33 pre-applied! Minimo at ₹799");
 
   if (!open) return null;
 
-  const effectiveDiscount = discountApplied && !offerExpired;
   const WHATSAPP_NUM = "919625609307";
-
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (offerExpired) {
-      setAppliedCode("");
-      setDiscountApplied(false);
-      setCouponMsg("Launch offer expired on 4 Dec 2026, 11:59 PM IST.");
-      return;
-    }
-    const normalized = couponCode.trim().toUpperCase();
-    if (normalized === "DTU33" || normalized === "DTU10") {
-      setAppliedCode(normalized);
-      setDiscountApplied(true);
-      setCouponMsg(`✓ ${normalized} applied! Minimo at ₹799`);
-    } else {
-      setAppliedCode("");
-      setDiscountApplied(false);
-      setCouponMsg("Invalid code. Try 'DTU33'");
-    }
-  };
 
   const {
     subtotal: computedSubtotal,
-    couponDiscount: discountAmount,
     bulkPerUnit,
     bulkDiscount,
     finalTotal: finalPrice,
     advancePayable,
     balanceAmount: balanceOnPickup,
-  } = calculateCheckoutTotals(items, effectiveDiscount);
+  } = calculateCheckoutTotals(items, false);
 
   const buildWhatsAppOrder = () => {
     const lines = items.map(
@@ -64,11 +38,10 @@ export default function CartDrawer({ open, onClose }: Props) {
           i.price * i.qty
         ).toLocaleString("en-IN")}`
     );
-    const couponLine = effectiveDiscount ? `\n🏷️ *Coupon ${appliedCode} applied: -₹${discountAmount.toLocaleString("en-IN")}*` : "";
     const bulkLine = bulkDiscount > 0 ? `\n🎉 *Bundle Discount (${totalItems} hoodies, -₹${bulkPerUnit}/ea): -₹${bulkDiscount.toLocaleString("en-IN")}*` : "";
     const msg = `🛒 *DTU Merch Order*\n\n${lines.join(
       "\n"
-    )}${couponLine}${bulkLine}\n\n*Final Total: ₹${finalPrice.toLocaleString(
+    )}${bulkLine}\n\n*Final Total: ₹${finalPrice.toLocaleString(
       "en-IN"
     )}*\n\nPlease confirm my reservation!`;
     return `https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`;
@@ -188,25 +161,9 @@ export default function CartDrawer({ open, onClose }: Props) {
 
         {items.length > 0 && (
           <div className="border-t border-[#E2D6C3] bg-white px-6 py-5 space-y-3">
-            {/* Coupon input */}
-            <form onSubmit={handleApplyCoupon} className="flex gap-2">
-              <input
-                type="text"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value)}
-                placeholder="Coupon code (e.g. DTU33)"
-                className="flex-1 bg-[#FAF6EE] border border-[#E2D6C3] rounded-xl px-3 py-1.5 text-xs text-[#1E1614] uppercase tracking-wider placeholder:normal-case placeholder:text-[#A49486] focus:border-[#781215] outline-none"
-              />
-              <button
-                type="submit"
-                className="px-4 py-1.5 bg-[#FAF6EE] hover:bg-[#F3ECE0] border border-[#E2D6C3] rounded-xl text-xs font-bold text-[#781215] transition-colors cursor-pointer"
-              >
-                Apply
-              </button>
-            </form>
-            {(offerExpired || couponMsg) && (
-              <p className={`text-[11px] font-semibold ${effectiveDiscount ? "text-emerald-700" : "text-[#781215]"}`}>
-                {offerExpired ? "Launch offer expired (4 Dec 2026, 11:59 PM IST) — standard MRP applies" : couponMsg}
+            {offerExpired && (
+              <p className="text-[11px] font-semibold text-[#781215]">
+                Launch drop closed on 4 Dec 2026, 11:59 PM IST
               </p>
             )}
 
@@ -215,12 +172,6 @@ export default function CartDrawer({ open, onClose }: Props) {
                 <span className="font-semibold uppercase tracking-[0.14em]">Subtotal (MRP)</span>
                 <span>₹{computedSubtotal.toLocaleString("en-IN")}</span>
               </div>
-              {effectiveDiscount && (
-                <div className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
-                  <span>Coupon Discount ({appliedCode})</span>
-                  <span>-₹{discountAmount.toLocaleString("en-IN")}</span>
-                </div>
-              )}
               {bulkDiscount > 0 ? (
                 <div className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
                   <span>Bundle Discount (₹{bulkPerUnit} off × {totalItems})</span>
@@ -271,7 +222,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                   subject: `💬 WhatsApp Order Initiated (₹${finalPrice.toLocaleString("en-IN")})`,
                   data: {
                     Event: "Order via WhatsApp Clicked",
-                    Coupon_Applied: effectiveDiscount ? appliedCode : "None",
+                    Coupon_Applied: "None",
                     Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit}/hoodie)` : "₹0",
                     Items: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
                     Total_Amount: `₹${finalPrice.toLocaleString("en-IN")}`,
@@ -289,7 +240,6 @@ export default function CartDrawer({ open, onClose }: Props) {
 
       {showForm && (
         <ReservationForm
-          appliedCoupon={effectiveDiscount ? appliedCode : undefined}
           onClose={() => {
             setShowForm(false);
             onClose();

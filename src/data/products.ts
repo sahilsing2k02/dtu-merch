@@ -69,10 +69,10 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
     subtitle:
       "Off-white 400 GSM fleece with clean stripeless sleeves, arched DTU Delhi front print & DelTech back seal.",
     colourwayKey: "sand",
-    mrp: 1099,
-    salePrice: 799,
+    mrp: 1299,
+    salePrice: 1299,
     baseAdvance: 600,
-    discountPerUnit: 300,
+    discountPerUnit: 0,
     isReplicaPlaceholder: false,
     gallery: [
       {
@@ -147,7 +147,7 @@ export const products: HoodieProduct[] = [
       "Off-white 400 GSM fleece with oxblood sleeve stripes, varsity chest typography & DelTech back seal",
     price: 1399,
     originalPrice: 1399,
-    discountPerUnit: 300,
+    discountPerUnit: 0,
     specs: ["400 GSM FLEECE", "OXBLOOD STRIPE", "PUFF & CREST PRINT"],
     image: "/images/dtu-cream-hoodie.jpg",
     colors: [
@@ -171,9 +171,9 @@ export const products: HoodieProduct[] = [
     name: "Minimo",
     subtitle:
       "Off-white 400 GSM fleece without sleeve stripes, arched DTU Delhi front print & DelTech back seal",
-    price: 1099,
-    originalPrice: 1099,
-    discountPerUnit: 300,
+    price: 1299,
+    originalPrice: 1299,
+    discountPerUnit: 0,
     specs: ["400 GSM FLEECE", "CLEAN SLEEVES", "CUSTOM NAME & BATCH"],
     image: "/images/dtu-cream-hoodie.jpg",
     colors: [
@@ -197,9 +197,9 @@ export const products: HoodieProduct[] = [
     name: "DTU '41 Classic Hoodie (No Stripes)",
     subtitle:
       "Minimalist off-white 400 GSM fleece without sleeve stripes, varsity chest typography & DelTech back seal",
-    price: 1099,
-    originalPrice: 1099,
-    discountPerUnit: 300,
+    price: 1299,
+    originalPrice: 1299,
+    discountPerUnit: 0,
     specs: ["400 GSM FLEECE", "CLEAN SLEEVES", "PUFF & CREST PRINT"],
     image: "/images/dtu-cream-hoodie.jpg",
     colors: [
