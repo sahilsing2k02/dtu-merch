@@ -1,13 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Percent } from "lucide-react";
+import { Check, Clock, Copy, Percent } from "lucide-react";
+import { useOfferCountdown } from "@/utils/offer-timer";
 
 export default function PromoBanner() {
   const [copied, setCopied] = useState(false);
+  const countdown = useOfferCountdown();
+  const expired = Boolean(countdown?.expired);
   const code = "DTU33";
 
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const timerUnits = [
+    { label: "Days", value: countdown ? pad(countdown.days) : "--" },
+    { label: "Hrs", value: countdown ? pad(countdown.hours) : "--" },
+    { label: "Mins", value: countdown ? pad(countdown.minutes) : "--" },
+    { label: "Secs", value: countdown ? pad(countdown.seconds) : "--" },
+  ];
+
   const handleCopy = async () => {
+    if (expired) return;
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
@@ -35,10 +47,16 @@ export default function PromoBanner() {
           {/* Left: Offer Headline */}
           <div className="text-center md:text-left">
             <p className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#781215] leading-none">
-              Starting ₹799
+              {expired ? "Offer Expired" : "Starting ₹799"}
             </p>
             <p className="text-[#1E1614] text-base sm:text-lg font-semibold mt-1.5">
-              Minimo ₹799 <span className="line-through opacity-65">₹1,099</span> • Classico ₹1,099 <span className="line-through opacity-65">₹1,399</span>
+              {expired ? (
+                <>Minimo ₹1,099 • Classico ₹1,399 (Standard MRP)</>
+              ) : (
+                <>
+                  Minimo ₹799 <span className="line-through opacity-65">₹1,099</span> • Classico ₹1,099 <span className="line-through opacity-65">₹1,399</span>
+                </>
+              )}
             </p>
           </div>
 
@@ -46,8 +64,13 @@ export default function PromoBanner() {
           <div className="flex flex-col items-center">
             <button
               onClick={handleCopy}
-              className="group relative flex items-center gap-4 bg-white hover:bg-[#FAF6EE] border border-[#E2D6C3] rounded-xl px-5 py-3 shadow-xs transition-all cursor-pointer"
-              title="Click to copy coupon code"
+              disabled={expired}
+              className={`group relative flex items-center gap-4 border border-[#E2D6C3] rounded-xl px-5 py-3 shadow-xs transition-all ${
+                expired
+                  ? "bg-white/60 opacity-65 cursor-not-allowed"
+                  : "bg-white hover:bg-[#FAF6EE] cursor-pointer"
+              }`}
+              title={expired ? "Launch offer has expired" : "Click to copy coupon code"}
             >
               {/* Inner ticket notches */}
               <span
@@ -65,23 +88,83 @@ export default function PromoBanner() {
                 Code
               </span>
               <span className="h-6 w-[1px] bg-[#E2D6C3]" />
-              <span className="text-lg sm:text-xl font-extrabold tracking-[0.16em] text-[#1E1614]">
+              <span
+                className={`text-lg sm:text-xl font-extrabold tracking-[0.16em] text-[#1E1614] ${
+                  expired ? "line-through opacity-70" : ""
+                }`}
+              >
                 {code}
               </span>
-              <span className="ml-1 text-[#781215]">
-                {copied ? <Check size={16} /> : <Copy size={15} />}
-              </span>
+              {!expired && (
+                <span className="ml-1 text-[#781215]">
+                  {copied ? <Check size={16} /> : <Copy size={15} />}
+                </span>
+              )}
             </button>
-            <p className="text-[11px] text-[#6E5D53] mt-2 tracking-wide">
-              {copied
+            <p className="text-[11px] text-[#6E5D53] mt-2 tracking-wide text-center">
+              {expired
+                ? "Launch offer ended on 4 Dec 2026, 11:59 PM IST"
+                : copied
                 ? "Code copied to clipboard!"
-                : "Valid on First 50 Campus Reservations | T&C Apply"}
+                : "Valid on First 50 Campus Reservations | Till 4 Dec, 11:59 PM IST"}
             </p>
           </div>
 
           {/* Right: Decorative % Emblem */}
           <div className="hidden md:flex items-center justify-center w-16 h-16 rounded-2xl bg-white/70 border border-[#E2CCB3] text-[#781215] shadow-xs">
             <Percent size={32} strokeWidth={2.2} />
+          </div>
+        </div>
+
+        {/* Perforated Countdown Stub */}
+        <div
+          className="relative mt-5 pt-4 border-t border-dashed border-[#D3BE9E] flex flex-col md:flex-row items-center justify-between gap-4"
+          aria-live="polite"
+        >
+          <div className="flex flex-col items-center md:items-start text-center md:text-left">
+            <div className="inline-flex items-center gap-2">
+              {!expired && (
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#781215] opacity-70" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#781215]" />
+                </span>
+              )}
+              <Clock size={13} className="text-[#781215]" />
+              <span className="text-[11px] font-bold tracking-[0.18em] uppercase text-[#781215]">
+                {expired ? "Offer Expired" : "Launch Offer Ends In"}
+              </span>
+            </div>
+            <p className="text-xs text-[#6E5D53] mt-0.5">
+              {expired
+                ? "The 4 Dec 2026 (11:59 PM IST) promotional pricing has ended."
+                : "Offer expires 4 Dec 2026 at 11:59 PM IST • Standard pricing after deadline"}
+            </p>
+          </div>
+
+          <div
+            className={`grid grid-cols-4 gap-2 sm:gap-2.5 w-full max-w-xs md:w-auto md:max-w-none ${
+              expired ? "opacity-60" : ""
+            }`}
+            role="timer"
+            aria-label={
+              expired
+                ? "Launch offer expired on 4 Dec 2026 at 11:59 PM IST"
+                : "Countdown until offer expires on 4 Dec 2026 at 11:59 PM IST"
+            }
+          >
+            {timerUnits.map((unit) => (
+              <div
+                key={unit.label}
+                className="rounded-xl bg-white border border-[#E2D6C3] px-2.5 sm:px-3.5 py-2 text-center shadow-xs min-w-0 sm:min-w-[4.25rem]"
+              >
+                <p className="font-serif text-2xl sm:text-[1.75rem] font-bold leading-none tabular-nums text-[#781215]">
+                  {unit.value}
+                </p>
+                <p className="text-[9px] sm:text-[10px] font-bold tracking-[0.14em] uppercase text-[#6E5D53] mt-1">
+                  {unit.label}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </div>

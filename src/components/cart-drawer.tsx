@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X, Minus, Plus, Trash2, MessageCircle, ShoppingBag } from "lucide-react";
 import { useCart, calculateCheckoutTotals } from "@/store/cart-context";
 import { sendEmailNotification } from "@/utils/notify";
+import { useOfferCountdown } from "@/utils/offer-timer";
 import ReservationForm from "./reservation-form";
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
 
 export default function CartDrawer({ open, onClose }: Props) {
   const { items, updateQty, removeItem, totalItems } = useCart();
+  const countdown = useOfferCountdown();
+  const offerExpired = Boolean(countdown?.expired);
   const [showForm, setShowForm] = useState(false);
   const [couponCode, setCouponCode] = useState("DTU33");
   const [appliedCode, setAppliedCode] = useState("DTU33");
@@ -21,10 +24,17 @@ export default function CartDrawer({ open, onClose }: Props) {
 
   if (!open) return null;
 
+  const effectiveDiscount = discountApplied && !offerExpired;
   const WHATSAPP_NUM = "919625609307";
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
+    if (offerExpired) {
+      setAppliedCode("");
+      setDiscountApplied(false);
+      setCouponMsg("Launch offer expired on 4 Dec 2026, 11:59 PM IST.");
+      return;
+    }
     const normalized = couponCode.trim().toUpperCase();
     if (normalized === "DTU33" || normalized === "DTU10") {
       setAppliedCode(normalized);
@@ -45,7 +55,7 @@ export default function CartDrawer({ open, onClose }: Props) {
     finalTotal: finalPrice,
     advancePayable,
     balanceAmount: balanceOnPickup,
-  } = calculateCheckoutTotals(items, discountApplied);
+  } = calculateCheckoutTotals(items, effectiveDiscount);
 
   const buildWhatsAppOrder = () => {
     const lines = items.map(
@@ -54,7 +64,7 @@ export default function CartDrawer({ open, onClose }: Props) {
           i.price * i.qty
         ).toLocaleString("en-IN")}`
     );
-    const couponLine = discountApplied ? `\n🏷️ *Coupon ${appliedCode} applied: -₹${discountAmount.toLocaleString("en-IN")}*` : "";
+    const couponLine = effectiveDiscount ? `\n🏷️ *Coupon ${appliedCode} applied: -₹${discountAmount.toLocaleString("en-IN")}*` : "";
     const bulkLine = bulkDiscount > 0 ? `\n🎉 *Bundle Discount (${totalItems} hoodies, -₹${bulkPerUnit}/ea): -₹${bulkDiscount.toLocaleString("en-IN")}*` : "";
     const msg = `🛒 *DTU Merch Order*\n\n${lines.join(
       "\n"
@@ -194,9 +204,9 @@ export default function CartDrawer({ open, onClose }: Props) {
                 Apply
               </button>
             </form>
-            {couponMsg && (
-              <p className={`text-[11px] font-semibold ${discountApplied ? "text-emerald-700" : "text-[#781215]"}`}>
-                {couponMsg}
+            {(offerExpired || couponMsg) && (
+              <p className={`text-[11px] font-semibold ${effectiveDiscount ? "text-emerald-700" : "text-[#781215]"}`}>
+                {offerExpired ? "Launch offer expired (4 Dec 2026, 11:59 PM IST) — standard MRP applies" : couponMsg}
               </p>
             )}
 
@@ -205,7 +215,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                 <span className="font-semibold uppercase tracking-[0.14em]">Subtotal (MRP)</span>
                 <span>₹{computedSubtotal.toLocaleString("en-IN")}</span>
               </div>
-              {discountApplied && (
+              {effectiveDiscount && (
                 <div className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
                   <span>Coupon Discount ({appliedCode})</span>
                   <span>-₹{discountAmount.toLocaleString("en-IN")}</span>
@@ -261,7 +271,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                   subject: `💬 WhatsApp Order Initiated (₹${finalPrice.toLocaleString("en-IN")})`,
                   data: {
                     Event: "Order via WhatsApp Clicked",
-                    Coupon_Applied: discountApplied ? appliedCode : "None",
+                    Coupon_Applied: effectiveDiscount ? appliedCode : "None",
                     Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit}/hoodie)` : "₹0",
                     Items: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
                     Total_Amount: `₹${finalPrice.toLocaleString("en-IN")}`,
@@ -279,7 +289,7 @@ export default function CartDrawer({ open, onClose }: Props) {
 
       {showForm && (
         <ReservationForm
-          appliedCoupon={discountApplied ? appliedCode : undefined}
+          appliedCoupon={effectiveDiscount ? appliedCode : undefined}
           onClose={() => {
             setShowForm(false);
             onClose();
