@@ -70,6 +70,9 @@ export async function POST(req: Request) {
     const parsedAttachment = attachmentDataUrl ? parseDataUrl(attachmentDataUrl) : null;
 
     const fields = Object.fromEntries(Object.entries(data).filter(([k]) => !k.startsWith("_")));
+    if ("Coupon_ID" in fields) {
+      fields.Coupon_ID = verifyAllowedCoupon(String(fields.Coupon_ID ?? ""));
+    }
     if ("Coupon_Applied" in fields) {
       fields.Coupon_Applied = verifyAllowedCoupon(String(fields.Coupon_Applied ?? ""));
     }

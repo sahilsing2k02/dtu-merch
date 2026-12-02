@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { X, CheckCircle, MessageCircle, Minus, Plus } from "lucide-react";
 import { useCart, getItemAdvancePerUnit, calculateCheckoutTotals } from "@/store/cart-context";
 import { HOODIE_DESIGNS, PICKUP_POINTS } from "@/data/products";
-import { normalizeCouponCode } from "@/utils/coupon";
+import { normalizeCouponCode, verifyCouponWithServer } from "@/utils/coupon";
 import { sendEmailNotification } from "@/utils/notify";
 
 function createReservationId(): string {
@@ -20,7 +20,7 @@ interface Props {
 
 export default function ReservationForm({ onClose, appliedCoupon }: Props) {
   const { items, updateQty, clearCart } = useCart();
-  const storedCoupon = normalizeCouponCode(appliedCoupon);
+  const initialCoupon = normalizeCouponCode(appliedCoupon);
   const {
     totalItems,
     subtotal,
@@ -57,6 +57,12 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [reservationId, setReservationId] = useState("");
   const [formError, setFormError] = useState("");
+  const [couponInput, setCouponInput] = useState(initialCoupon);
+  const [verifiedCoupon, setVerifiedCoupon] = useState(initialCoupon);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; text: string } | null>(
+    initialCoupon ? { ok: true, text: `✓ Coupon ${initialCoupon} saved` } : null
+  );
 
   const [form, setForm] = useState({
     name: "",
@@ -71,6 +77,30 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
 
   const set = (key: string, val: string) =>
     setForm((p) => ({ ...p, [key]: val }));
+
+  const applyFormCoupon = async (): Promise<{ ok: boolean; code: string }> => {
+    const raw = couponInput.trim();
+    if (!raw) {
+      setVerifiedCoupon("");
+      setCouponFeedback(null);
+      return { ok: true, code: "" };
+    }
+    setCheckingCoupon(true);
+    try {
+      const res = await verifyCouponWithServer(raw);
+      if (!res.ok) {
+        setVerifiedCoupon("");
+        setCouponFeedback({ ok: false, text: res.error || "Invalid coupon code" });
+        return { ok: false, code: "" };
+      }
+      setCouponInput(res.code);
+      setVerifiedCoupon(res.code);
+      setCouponFeedback({ ok: true, text: `✓ Coupon ${res.code} saved` });
+      return { ok: true, code: res.code };
+    } finally {
+      setCheckingCoupon(false);
+    }
+  };
 
   const handlePhoneChange = (raw: string) => {
     let digits = raw.replace(/\D/g, "");
@@ -100,6 +130,18 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
     if (!/^\d{10}$/.test(form.phone)) {
       setFormError("Please enter an exact 10-digit WhatsApp number after +91.");
       return;
+    }
+
+    let finalCoupon = verifiedCoupon;
+    if (couponInput.trim() && couponInput.trim() !== verifiedCoupon) {
+      const couponRes = await applyFormCoupon();
+      if (!couponRes.ok) {
+        setFormError("Please enter a valid Coupon ID (e.g. 23CSA7) or leave it blank.");
+        return;
+      }
+      finalCoupon = couponRes.code;
+    } else if (!couponInput.trim()) {
+      finalCoupon = "";
     }
 
     setSubmitting(true);
@@ -159,7 +201,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
       totalAmount: effectiveTotal,
       pickupPoint: form.pickup,
       timestampIst,
-      couponCode: storedCoupon,
+      couponCode: finalCoupon,
     };
 
     let sheetsOk = false;
@@ -191,7 +233,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
         Pickup_Point: form.pickup,
         Total_Hoodies_Jerseys: totalItems,
         Jerseys_By_Product: productSummaryLabel || `${totalItems}`,
-        Coupon_Applied: storedCoupon,
+        Coupon_ID: finalCoupon,
         Subtotal_MRP: `₹${subtotal.toLocaleString("en-IN")}`,
         Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit} off × ${totalItems})` : "₹0",
         Items_Ordered: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
@@ -295,10 +337,10 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
                   <strong>₹{(i.price * i.qty).toLocaleString("en-IN")}</strong>
                 </p>
               ))}
-              {storedCoupon && (
+              {verifiedCoupon && (
                 <p className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
-                  <span>Coupon:</span>
-                  <span className="font-mono">{storedCoupon}</span>
+                  <span>Coupon ID:</span>
+                  <span className="font-mono">{verifiedCoupon}</span>
                 </p>
               )}
               {bulkDiscount > 0 && (
@@ -466,6 +508,49 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
               </select>
             </div>
 
+            <div>
+              <label className="text-[11px] font-bold text-[#6E5D53] tracking-[0.14em] uppercase block mb-1.5">
+                Coupon ID (Optional)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setCouponInput(nextVal);
+                    if (nextVal.trim() !== verifiedCoupon) {
+                      setVerifiedCoupon("");
+                    }
+                    if (couponFeedback) setCouponFeedback(null);
+                    if (formError) setFormError("");
+                  }}
+                  placeholder="e.g. 23CSA7"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className={inputClass}
+                />
+                <button
+                  type="button"
+                  disabled={checkingCoupon || !couponInput.trim()}
+                  onClick={() => void applyFormCoupon()}
+                  className="px-4 rounded-xl border border-[#E2D6C3] bg-[#FAF6EE] hover:bg-[#F3ECE0] disabled:opacity-50 text-xs font-bold text-[#781215] shrink-0 transition-colors cursor-pointer"
+                >
+                  {checkingCoupon ? "..." : "Apply"}
+                </button>
+              </div>
+              {couponFeedback && (
+                <p
+                  className={`text-[11px] font-semibold mt-1 ${
+                    couponFeedback.ok ? "text-emerald-700" : "text-[#781215]"
+                  }`}
+                >
+                  {couponFeedback.text}
+                </p>
+              )}
+            </div>
+
             {/* Number of Jerseys / Hoodies Based on Products */}
             <div className="bg-white border border-[#E2D6C3] rounded-2xl p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -546,10 +631,10 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
                   <span>Subtotal (MRP):</span>
                   <span className="font-medium text-[#1E1614]">₹{subtotal.toLocaleString("en-IN")}</span>
                 </p>
-                {storedCoupon && (
+                {verifiedCoupon && (
                   <p className="flex items-center justify-between text-emerald-700 font-semibold">
-                    <span>Coupon:</span>
-                    <span className="font-mono">{storedCoupon}</span>
+                    <span>Coupon ID:</span>
+                    <span className="font-mono">{verifiedCoupon}</span>
                   </p>
                 )}
                 {bulkDiscount > 0 && (

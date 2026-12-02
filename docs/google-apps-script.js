@@ -2,14 +2,11 @@
  * Google Apps Script for DTU Merch Reservations Sheet
  * Sheet URL: https://docs.google.com/spreadsheets/d/1QVuh69GuBCRsu_iYYmHqTrTqj1GhqavBiRUu6sWNk4M/edit?gid=0#gid=0
  *
- * Setup:
+ * Setup / Update:
  * 1. Open the Google Sheet -> Extensions -> Apps Script.
  * 2. Replace Code.gs with this script and Save.
- * 3. Click Deploy -> New deployment -> Type: Web app.
- *    - Execute as: Me
- *    - Who has access: Anyone
- * 4. Copy the Web app URL (ends in /exec) and set it as GOOGLE_SHEETS_WEBHOOK_URL
- *    in .env.local and in Vercel Project Settings -> Environment Variables.
+ * 3. To keep the same URL after editing: Deploy -> Manage deployments -> Edit (pencil) -> Version: New version -> Deploy.
+ *    (First time only: Deploy -> New deployment -> Web app, Execute as: Me, Who has access: Anyone, and set GOOGLE_SHEETS_WEBHOOK_URL.)
  */
 
 function doPost(e) {

@@ -65,7 +65,7 @@ export function sheetPayloadFromNotifyFields(
     totalAmount: parseRupeeAmount(fields.Total_Amount),
     pickupPoint: String(fields.Pickup_Point || ""),
     timestampIst: String(fields["Timestamp (IST)"] || ""),
-    couponCode: verifyAllowedCoupon(String(fields.Coupon_Applied || fields.Coupon_Code || "")),
+    couponCode: verifyAllowedCoupon(String(fields.Coupon_ID || fields.Coupon_Applied || fields.Coupon_Code || "")),
   };
 }
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { X, Minus, Plus, Trash2, MessageCircle, ShoppingBag, Ticket } from "lucide-react";
 import { useCart, calculateCheckoutTotals } from "@/store/cart-context";
-import { normalizeCouponCode } from "@/utils/coupon";
+import { normalizeCouponCode, verifyCouponWithServer } from "@/utils/coupon";
 import { sendEmailNotification } from "@/utils/notify";
 import { useOfferCountdown } from "@/utils/offer-timer";
 import ReservationForm from "./reservation-form";
@@ -36,31 +36,10 @@ export default function CartDrawer({ open, onClose }: Props) {
     balanceAmount: balanceOnPickup,
   } = calculateCheckoutTotals(items, false);
 
-  const verifyCouponWithBackend = async (
-    rawCode: string
-  ): Promise<{ ok: boolean; code: string; error?: string }> => {
-    const formatted = normalizeCouponCode(rawCode);
-    if (!formatted) {
-      return {
-        ok: false,
-        code: "",
-        error: "Invalid coupon code. Use 2XXXAX format (numbers & capital letters only).",
-      };
-    }
+  const verifyCouponWithBackend = async (rawCode: string) => {
     setCheckingCoupon(true);
     try {
-      const res = await fetch("/api/coupon", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: formatted }),
-      });
-      const json = await res.json().catch(() => null);
-      if (res.ok && json?.valid && typeof json.code === "string") {
-        return { ok: true, code: json.code };
-      }
-      return { ok: false, code: "", error: "Invalid coupon code" };
-    } catch {
-      return { ok: false, code: "", error: "Could not verify coupon right now. Try again." };
+      return await verifyCouponWithServer(rawCode);
     } finally {
       setCheckingCoupon(false);
     }
@@ -243,7 +222,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                       }
                       if (couponFeedback) setCouponFeedback(null);
                     }}
-                    placeholder="Coupon code (2XXXAX)"
+                    placeholder="Coupon code (e.g. 23CSA7)"
                     autoCapitalize="characters"
                     autoCorrect="off"
                     spellCheck={false}
@@ -335,7 +314,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                   subject: `💬 WhatsApp Order Initiated (₹${finalPrice.toLocaleString("en-IN")})`,
                   data: {
                     Event: "Order via WhatsApp Clicked",
-                    Coupon_Applied: appliedCoupon,
+                    Coupon_ID: appliedCoupon,
                     Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit}/hoodie)` : "₹0",
                     Items: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
                     Total_Amount: `₹${finalPrice.toLocaleString("en-IN")}`,
