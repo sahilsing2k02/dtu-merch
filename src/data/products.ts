@@ -64,10 +64,10 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
   {
     id: "heritage-design-2",
     editionNumber: "Classico",
-    editionTag: "Base Edition • Clean Sleeves",
+    editionTag: "Base Edition • Campus Trail Sleeves",
     title: "Classico",
     subtitle:
-      "Off-white 400 GSM fleece with clean stripeless sleeves, arched DTU Delhi front print & DelTech back seal.",
+      "Off-white 400 GSM fleece with DTU landmark sleeves, arched DTU Delhi front print & DelTech back seal.",
     colourwayKey: "sand",
     mrp: 1299,
     salePrice: 1299,
@@ -95,7 +95,7 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
       { label: "400 GSM Fleece", detail: "Heavyweight combed cotton" },
       { label: "High-Density Prints", detail: "Crisp, fade-proof crest & arch" },
       { label: "Brushed Comfort", detail: "Soft fleece & ribbed cuffs" },
-      { label: "Clean Sleeves", detail: "Minimalist stripeless look" },
+      { label: "Campus Trail Sleeves", detail: "DTU landmark sleeve prints" },
     ],
   },
 ];

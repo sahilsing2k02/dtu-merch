@@ -281,6 +281,11 @@ const SHADOW_CARD_CSS = `
     .dtu-highlights {
       grid-template-columns: 1fr !important;
     }
+    .views button {
+      min-width: 3.9rem !important;
+      padding: 0 0.75rem !important;
+      font-size: 0.85rem !important;
+    }
   }
   @media (max-width: 360px) {
     .views button {
