@@ -505,7 +505,7 @@ export default function HoodieShowcaseCard({
       const trimmedName = detail.name?.trim() || "";
       const hasCustomName = trimmedName.length > 0;
       const nameExtra = hasCustomName ? 100 : 0;
-      const mrpPrice = design.mrp + nameExtra;
+      const offerPrice = design.salePrice + nameExtra;
       const advancePerUnit = design.baseAdvance + nameExtra;
 
       addItem({
@@ -513,7 +513,7 @@ export default function HoodieShowcaseCard({
         name: design.title,
         color: customLabel,
         size: chosenSize,
-        price: mrpPrice,
+        price: offerPrice,
         discountPerUnit: design.discountPerUnit,
         advancePerUnit,
         customName: hasCustomName ? trimmedName.toUpperCase() : null,
@@ -623,7 +623,7 @@ export default function HoodieShowcaseCard({
           hoodieRef.current = node;
         }}
         design={design.colourwayKey}
-        price={design.mrp}
+        price={design.salePrice}
         currency="INR"
       />
 

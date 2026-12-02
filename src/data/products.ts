@@ -75,7 +75,7 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
     subtitle:
       "Off-white 400 GSM fleece with DTU landmark sleeves, arched DTU Delhi front print & DelTech back seal.",
     colourwayKey: "sand",
-    mrp: 1299,
+    mrp: 1500,
     salePrice: 1299,
     baseAdvance: 899,
     discountPerUnit: 0,
@@ -192,7 +192,7 @@ export const products: HoodieProduct[] = [
     subtitle:
       "Off-white 400 GSM fleece without sleeve stripes, arched DTU Delhi front print & DelTech back seal",
     price: 1299,
-    originalPrice: 1299,
+    originalPrice: 1500,
     discountPerUnit: 0,
     specs: ["400 GSM FLEECE", "CLEAN SLEEVES", "CUSTOM NAME & BATCH"],
     image: "/images/dtu-cream-hoodie.jpg",

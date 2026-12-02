@@ -260,7 +260,7 @@ export default function CartDrawer({ open, onClose }: Props) {
 
             <div className="space-y-1.5 pt-1">
               <div className="flex items-center justify-between text-xs text-[#6E5D53]">
-                <span className="font-semibold uppercase tracking-[0.14em]">Subtotal (MRP)</span>
+                <span className="font-semibold uppercase tracking-[0.14em]">Subtotal (Offer)</span>
                 <span>₹{computedSubtotal.toLocaleString("en-IN")}</span>
               </div>
               {bulkDiscount > 0 ? (

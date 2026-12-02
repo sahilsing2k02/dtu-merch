@@ -234,7 +234,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
         Total_Hoodies_Jerseys: totalItems,
         Jerseys_By_Product: productSummaryLabel || `${totalItems}`,
         Coupon_ID: finalCoupon,
-        Subtotal_MRP: `₹${subtotal.toLocaleString("en-IN")}`,
+        Subtotal_Offer: `₹${subtotal.toLocaleString("en-IN")}`,
         Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit} off × ${totalItems})` : "₹0",
         Items_Ordered: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
         Total_Amount: `₹${effectiveTotal.toLocaleString("en-IN")}`,
@@ -628,7 +628,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
 
               <div className="pt-2 border-t border-[#E2D6C3] space-y-1">
                 <p className="flex items-center justify-between">
-                  <span>Subtotal (MRP):</span>
+                  <span>Subtotal (Offer):</span>
                   <span className="font-medium text-[#1E1614]">₹{subtotal.toLocaleString("en-IN")}</span>
                 </p>
                 {verifiedCoupon && (
