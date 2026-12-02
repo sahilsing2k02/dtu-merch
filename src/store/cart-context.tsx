@@ -20,16 +20,17 @@ export function getBulkDiscountPerUnit(totalItems: number): number {
   return 0;
 }
 
+export const COUPON_FLAT_DISCOUNT = 100;
+
 export function calculateCheckoutTotals(items: CartItem[], isCouponApplied: boolean) {
   const totalItems = items.reduce((s, i) => s + i.qty, 0);
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const couponDiscount = isCouponApplied
-    ? Math.min(subtotal, items.reduce((s, i) => s + (i.discountPerUnit ?? 0) * i.qty, 0))
-    : 0;
-  const afterCoupon = Math.max(0, subtotal - couponDiscount);
   const bulkPerUnit = getBulkDiscountPerUnit(totalItems);
-  const bulkDiscount = Math.min(afterCoupon, bulkPerUnit * totalItems);
-  const finalTotal = Math.max(0, afterCoupon - bulkDiscount);
+  const bulkDiscount = Math.min(subtotal, bulkPerUnit * totalItems);
+  const afterBulk = Math.max(0, subtotal - bulkDiscount);
+  const couponDiscount =
+    isCouponApplied && afterBulk > 0 ? Math.min(afterBulk, COUPON_FLAT_DISCOUNT) : 0;
+  const finalTotal = Math.max(0, afterBulk - couponDiscount);
   const advancePayable = Math.min(
     finalTotal,
     items.reduce((s, i) => s + getItemAdvancePerUnit(i) * i.qty, 0)

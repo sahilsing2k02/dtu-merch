@@ -16,20 +16,29 @@ function createReservationId(): string {
 interface Props {
   onClose: () => void;
   appliedCoupon?: string;
+  onCouponChange?: (code: string) => void;
 }
 
-export default function ReservationForm({ onClose, appliedCoupon }: Props) {
+export default function ReservationForm({ onClose, appliedCoupon, onCouponChange }: Props) {
   const { items, updateQty, clearCart } = useCart();
   const initialCoupon = normalizeCouponCode(appliedCoupon);
+  const [couponInput, setCouponInput] = useState(initialCoupon);
+  const [verifiedCoupon, setVerifiedCoupon] = useState(initialCoupon);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; text: string } | null>(
+    initialCoupon ? { ok: true, text: `✓ Coupon ${initialCoupon} applied (-₹100 off)` } : null
+  );
+
   const {
     totalItems,
     subtotal,
+    couponDiscount,
     bulkPerUnit,
     bulkDiscount,
     finalTotal: effectiveTotal,
     advancePayable,
     balanceAmount,
-  } = calculateCheckoutTotals(items, false);
+  } = calculateCheckoutTotals(items, Boolean(verifiedCoupon));
 
   // Compute jersey / hoodie counts grouped by each product edition
   const productCounts = HOODIE_DESIGNS.map((design) => ({
@@ -57,12 +66,6 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [reservationId, setReservationId] = useState("");
   const [formError, setFormError] = useState("");
-  const [couponInput, setCouponInput] = useState(initialCoupon);
-  const [verifiedCoupon, setVerifiedCoupon] = useState(initialCoupon);
-  const [checkingCoupon, setCheckingCoupon] = useState(false);
-  const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; text: string } | null>(
-    initialCoupon ? { ok: true, text: `✓ Coupon ${initialCoupon} saved` } : null
-  );
 
   const [form, setForm] = useState({
     name: "",
@@ -83,6 +86,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
     if (!raw) {
       setVerifiedCoupon("");
       setCouponFeedback(null);
+      onCouponChange?.("");
       return { ok: true, code: "" };
     }
     setCheckingCoupon(true);
@@ -91,11 +95,13 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
       if (!res.ok) {
         setVerifiedCoupon("");
         setCouponFeedback({ ok: false, text: res.error || "Invalid coupon code" });
+        onCouponChange?.("");
         return { ok: false, code: "" };
       }
       setCouponInput(res.code);
       setVerifiedCoupon(res.code);
-      setCouponFeedback({ ok: true, text: `✓ Coupon ${res.code} saved` });
+      setCouponFeedback({ ok: true, text: `✓ Coupon ${res.code} applied (-₹100 off)` });
+      onCouponChange?.(res.code);
       return { ok: true, code: res.code };
     } finally {
       setCheckingCoupon(false);
@@ -144,6 +150,9 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
       finalCoupon = "";
     }
 
+    // Recompute totals synchronously from verified finalCoupon (state updates don't flush mid-handler).
+    const submitTotals = calculateCheckoutTotals(items, Boolean(finalCoupon));
+
     setSubmitting(true);
     const id = createReservationId();
     setReservationId(id);
@@ -187,18 +196,18 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
       reservationId: id,
       customerName: cleanName,
       whatsappNumber: form.phone,
-      advanceAmount: advancePayable,
+      advanceAmount: submitTotals.advancePayable,
       utr: cleanUtr,
       hoodieType: hoodieTypeLabel,
       hasCustomization: anyCustomization,
       customizationDetails: itemCustomParts.join(" | "),
-      balanceAmount,
-      orderSummary: `${totalItems} total (${productSummaryLabel || items.map((i) => `${i.name}: ${i.qty}`).join(", ")}) • ₹${effectiveTotal.toLocaleString("en-IN")}`,
+      balanceAmount: submitTotals.balanceAmount,
+      orderSummary: `${totalItems} total (${productSummaryLabel || items.map((i) => `${i.name}: ${i.qty}`).join(", ")}) • ₹${submitTotals.finalTotal.toLocaleString("en-IN")}`,
       rollNoAndBranch: `${cleanRollNo} • ${cleanBranch}`,
       upiAppAndPayer: form.payerUpiId.trim()
         ? `${form.upiApp} (${form.payerUpiId.trim()})`
         : form.upiApp,
-      totalAmount: effectiveTotal,
+      totalAmount: submitTotals.finalTotal,
       pickupPoint: form.pickup,
       timestampIst,
       couponCode: finalCoupon,
@@ -234,16 +243,17 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
         Total_Hoodies_Jerseys: totalItems,
         Jerseys_By_Product: productSummaryLabel || `${totalItems}`,
         Coupon_ID: finalCoupon,
-        Subtotal_Offer: `₹${subtotal.toLocaleString("en-IN")}`,
-        Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit} off × ${totalItems})` : "₹0",
+        Coupon_Discount: submitTotals.couponDiscount > 0 ? `-₹${submitTotals.couponDiscount.toLocaleString("en-IN")}` : "₹0",
+        Subtotal_Offer: `₹${submitTotals.subtotal.toLocaleString("en-IN")}`,
+        Bundle_Discount: submitTotals.bulkDiscount > 0 ? `-₹${submitTotals.bulkDiscount.toLocaleString("en-IN")} (₹${submitTotals.bulkPerUnit} off × ${totalItems})` : "₹0",
         Items_Ordered: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
-        Total_Amount: `₹${effectiveTotal.toLocaleString("en-IN")}`,
-        Advance_Paid_Now: `₹${advancePayable.toLocaleString("en-IN")}`,
-        Balance_On_Collection: `₹${balanceAmount.toLocaleString("en-IN")}`,
+        Total_Amount: `₹${submitTotals.finalTotal.toLocaleString("en-IN")}`,
+        Advance_Paid_Now: `₹${submitTotals.advancePayable.toLocaleString("en-IN")}`,
+        Balance_On_Collection: `₹${submitTotals.balanceAmount.toLocaleString("en-IN")}`,
         UPI_Transaction_ID_UTR: cleanUtr,
         Payment_App: form.upiApp,
         Payer_Name_Or_UPI_ID: form.payerUpiId.trim() || "Not specified",
-        Payment_Method: `₹${advancePayable.toLocaleString("en-IN")} UPI Advance (agrawalharshit324@oksbi) + ₹${balanceAmount.toLocaleString("en-IN")} Rest at Delivery`,
+        Payment_Method: `₹${submitTotals.advancePayable.toLocaleString("en-IN")} UPI Advance (agrawalharshit324@oksbi) + ₹${submitTotals.balanceAmount.toLocaleString("en-IN")} Rest at Delivery`,
         Target_Email: "merchdtudce@gmail.com",
       },
     });
@@ -339,8 +349,8 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
               ))}
               {verifiedCoupon && (
                 <p className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
-                  <span>Coupon ID:</span>
-                  <span className="font-mono">{verifiedCoupon}</span>
+                  <span>Coupon Discount ({verifiedCoupon}):</span>
+                  <span>-₹{couponDiscount.toLocaleString("en-IN")}</span>
                 </p>
               )}
               {bulkDiscount > 0 && (
@@ -521,6 +531,7 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
                     setCouponInput(nextVal);
                     if (nextVal.trim() !== verifiedCoupon) {
                       setVerifiedCoupon("");
+                      onCouponChange?.("");
                     }
                     if (couponFeedback) setCouponFeedback(null);
                     if (formError) setFormError("");
@@ -633,8 +644,8 @@ export default function ReservationForm({ onClose, appliedCoupon }: Props) {
                 </p>
                 {verifiedCoupon && (
                   <p className="flex items-center justify-between text-emerald-700 font-semibold">
-                    <span>Coupon ID:</span>
-                    <span className="font-mono">{verifiedCoupon}</span>
+                    <span>Coupon Discount ({verifiedCoupon}):</span>
+                    <span>-₹{couponDiscount.toLocaleString("en-IN")}</span>
                   </p>
                 )}
                 {bulkDiscount > 0 && (

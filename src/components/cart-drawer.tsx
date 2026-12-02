@@ -29,12 +29,13 @@ export default function CartDrawer({ open, onClose }: Props) {
 
   const {
     subtotal: computedSubtotal,
+    couponDiscount,
     bulkPerUnit,
     bulkDiscount,
     finalTotal: finalPrice,
     advancePayable,
     balanceAmount: balanceOnPickup,
-  } = calculateCheckoutTotals(items, false);
+  } = calculateCheckoutTotals(items, Boolean(appliedCoupon));
 
   const verifyCouponWithBackend = async (rawCode: string) => {
     setCheckingCoupon(true);
@@ -55,7 +56,7 @@ export default function CartDrawer({ open, onClose }: Props) {
     }
     setCouponInput(res.code);
     setAppliedCoupon(res.code);
-    setCouponFeedback({ ok: true, text: `✓ Coupon ${res.code} saved` });
+    setCouponFeedback({ ok: true, text: `✓ Coupon ${res.code} applied (-₹100 off)` });
   };
 
   const handleReserveClick = async () => {
@@ -67,7 +68,7 @@ export default function CartDrawer({ open, onClose }: Props) {
       }
       setCouponInput(res.code);
       setAppliedCoupon(res.code);
-      setCouponFeedback({ ok: true, text: `✓ Coupon ${res.code} saved` });
+      setCouponFeedback({ ok: true, text: `✓ Coupon ${res.code} applied (-₹100 off)` });
     }
     setShowForm(true);
   };
@@ -80,7 +81,7 @@ export default function CartDrawer({ open, onClose }: Props) {
         ).toLocaleString("en-IN")}`
     );
     const bulkLine = bulkDiscount > 0 ? `\n🎉 *Bundle Discount (${totalItems} hoodies, -₹${bulkPerUnit}/ea): -₹${bulkDiscount.toLocaleString("en-IN")}*` : "";
-    const couponLine = appliedCoupon ? `\n🎟️ *Coupon: ${appliedCoupon}*` : "";
+    const couponLine = couponDiscount > 0 ? `\n🎟️ *Coupon (${appliedCoupon}): -₹${couponDiscount.toLocaleString("en-IN")}*` : "";
     const msg = `🛒 *DTU Merch Order*\n\n${lines.join(
       "\n"
     )}${bulkLine}${couponLine}\n\n*Final Total: ₹${finalPrice.toLocaleString(
@@ -247,7 +248,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                 </p>
               ) : appliedCoupon ? (
                 <p className="text-[11px] font-semibold text-emerald-700">
-                  ✓ Coupon {appliedCoupon} saved
+                  ✓ Coupon {appliedCoupon} applied (-₹100 off)
                 </p>
               ) : null}
             </form>
@@ -274,6 +275,12 @@ export default function CartDrawer({ open, onClose }: Props) {
                     ? "Add 1 more hoodie to unlock ₹100 off per hoodie (Buy 5 for ₹150 off each)!"
                     : "Bundle tip: Buy 3 for ₹100 off/hoodie • Buy 5 for ₹150 off/hoodie"}
                 </p>
+              )}
+              {couponDiscount > 0 && (
+                <div className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
+                  <span>Coupon Discount ({appliedCoupon})</span>
+                  <span>-₹{couponDiscount.toLocaleString("en-IN")}</span>
+                </div>
               )}
               <div className="flex items-center justify-between pt-1 border-t border-[#E2D6C3]">
                 <span className="text-xs font-bold tracking-[0.16em] uppercase text-[#1E1614]">
@@ -315,6 +322,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                   data: {
                     Event: "Order via WhatsApp Clicked",
                     Coupon_ID: appliedCoupon,
+                    Coupon_Discount: couponDiscount > 0 ? `-₹${couponDiscount.toLocaleString("en-IN")}` : "₹0",
                     Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit}/hoodie)` : "₹0",
                     Items: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
                     Total_Amount: `₹${finalPrice.toLocaleString("en-IN")}`,
@@ -333,6 +341,13 @@ export default function CartDrawer({ open, onClose }: Props) {
       {showForm && (
         <ReservationForm
           appliedCoupon={appliedCoupon || undefined}
+          onCouponChange={(nextCode) => {
+            setCouponInput(nextCode);
+            setAppliedCoupon(nextCode);
+            setCouponFeedback(
+              nextCode ? { ok: true, text: `✓ Coupon ${nextCode} applied (-₹100 off)` } : null
+            );
+          }}
           onClose={() => {
             setShowForm(false);
             onClose();
