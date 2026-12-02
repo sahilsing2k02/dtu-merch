@@ -202,28 +202,6 @@ const SHADOW_CARD_CSS = `
     border-radius: 12px !important;
     padding: 0.7rem 0.85rem !important;
   }
-  .dtu-hl-item--premium {
-    background: #FDF4EE !important;
-    border: 1.5px solid #781215 !important;
-  }
-  .dtu-hl-head {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 0.35rem !important;
-  }
-  .dtu-hl-badge {
-    display: inline-block !important;
-    padding: 0.12rem 0.4rem !important;
-    border-radius: 9999px !important;
-    background: #781215 !important;
-    color: #FAF6EE !important;
-    font-size: 0.5625rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em !important;
-    text-transform: uppercase !important;
-    flex-shrink: 0 !important;
-  }
   .dtu-hl-title {
     font-size: 0.75rem !important;
     font-weight: 700 !important;
@@ -281,11 +259,6 @@ const SHADOW_CARD_CSS = `
     .dtu-highlights {
       grid-template-columns: 1fr !important;
     }
-    .views button {
-      min-width: 3.9rem !important;
-      padding: 0 0.75rem !important;
-      font-size: 0.85rem !important;
-    }
   }
   @media (max-width: 360px) {
     .views button {
@@ -315,77 +288,6 @@ export default function HoodieShowcaseCard({
   const [activeZoomIdx, setActiveZoomIdx] = useState<number | null>(null);
   const lightboxTitleId = useId();
   const gallery = design.gallery ?? [];
-
-  const indexedGallery = gallery.map((shot, idx) => ({ shot, idx }));
-  const baseShots = indexedGallery.filter(({ shot }) => !shot.premium);
-  const premiumShots = indexedGallery.filter(({ shot }) => shot.premium);
-
-  const renderGalleryTile = (
-    shot: NonNullable<HoodieDesignSpec["gallery"]>[number],
-    idx: number
-  ) => {
-    const isPremium = Boolean(shot.premium);
-    return (
-      <button
-        key={shot.src}
-        type="button"
-        onClick={() => openZoom(idx)}
-        className={`group relative rounded-2xl overflow-hidden bg-white transition-all cursor-zoom-in text-left ${
-          isPremium
-            ? "h-24 sm:h-28 border-[1.5px] border-[#781215]/75 shadow-sm hover:border-[#781215] hover:shadow-md"
-            : "h-20 sm:h-24 border border-[#E2D6C3] shadow-xs hover:border-[#781215]"
-        }`}
-        aria-label={`Zoom in: ${shot.label}${isPremium ? " (Premium Design)" : ""}`}
-      >
-        <Image
-          src={shot.src}
-          alt={shot.alt}
-          fill
-          sizes={isPremium ? "(max-width: 1024px) 48vw, 310px" : "(max-width: 1024px) 32vw, 210px"}
-          className="object-cover group-hover:scale-105 transition-transform duration-300"
-        />
-        <span
-          aria-hidden="true"
-          className={`absolute inset-x-0 bottom-0 bg-gradient-to-t to-transparent ${
-            isPremium ? "h-14 from-[#1E1614]/80 via-[#1E1614]/35" : "h-10 from-[#1E1614]/70 via-[#1E1614]/25"
-          }`}
-        />
-        {isPremium && (
-          <span className="absolute top-2 right-2 inline-flex items-center px-2 py-0.5 rounded-full bg-[#781215] text-[#F6D78E] border border-[#F6D78E]/30 text-[9px] font-bold tracking-[0.14em] uppercase shadow-xs">
-            Premium
-          </span>
-        )}
-        <span
-          className={`absolute flex flex-col ${
-            isPremium ? "bottom-2 left-2.5 right-8" : "bottom-1.5 left-2 right-7"
-          }`}
-        >
-          <span
-            className={`tracking-wide text-[#FAF6EE] leading-tight truncate ${
-              isPremium ? "text-[11px] font-bold" : "text-[10px] font-semibold"
-            }`}
-          >
-            {shot.label}
-          </span>
-          {isPremium && shot.subtitle && (
-            <span className="text-[9px] font-medium text-[#F6D78E]/90 leading-tight truncate mt-0.5">
-              {shot.subtitle}
-            </span>
-          )}
-        </span>
-        <span
-          aria-hidden="true"
-          className={`absolute rounded-full flex items-center justify-center shadow-xs transition-colors ${
-            isPremium
-              ? "bottom-2 right-2 w-6 h-6 bg-[#FAF6EE]/95 text-[#781215] group-hover:bg-[#781215] group-hover:text-[#F6D78E]"
-              : "bottom-1.5 right-1.5 w-5 h-5 bg-white/90 text-[#781215] group-hover:bg-[#781215] group-hover:text-[#FAF6EE]"
-          }`}
-        >
-          <ZoomIn size={isPremium ? 12 : 11} />
-        </span>
-      </button>
-    );
-  };
 
   const openZoom = (idx: number) => {
     setActiveZoomIdx(idx);
@@ -458,11 +360,8 @@ export default function HoodieShowcaseCard({
         highlightsEl.innerHTML = design.highlights
           .map(
             (item) => `
-              <div class="dtu-hl-item${item.highlight ? " dtu-hl-item--premium" : ""}">
-                <div class="dtu-hl-head">
-                  <p class="dtu-hl-title">${item.label}</p>
-                  ${item.highlight ? `<span class="dtu-hl-badge">Premium</span>` : ""}
-                </div>
+              <div class="dtu-hl-item">
+                <p class="dtu-hl-title">${item.label}</p>
                 <p class="dtu-hl-sub">${item.detail}</p>
               </div>
             `
@@ -550,17 +449,43 @@ export default function HoodieShowcaseCard({
       </header>
 
       {/* Row 2: Close-Up Gallery (Left) + Classy Offer Timer Reminder (Right) aligned with split columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-3 lg:gap-[clamp(1.5rem,3.5vw,3.5rem)] mb-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-3 lg:gap-[clamp(1.5rem,3.5vw,3.5rem)] mb-4 items-stretch">
         {gallery.length > 0 ? (
-          <div className="space-y-2.5" role="group" aria-label={`${design.title} detail close-up images`}>
-            <div className="grid grid-cols-3 gap-2.5">
-              {baseShots.map(({ shot, idx }) => renderGalleryTile(shot, idx))}
-            </div>
-            {premiumShots.length > 0 && (
-              <div className="grid grid-cols-2 gap-2.5">
-                {premiumShots.map(({ shot, idx }) => renderGalleryTile(shot, idx))}
-              </div>
-            )}
+          <div
+            className="grid grid-cols-3 gap-2.5"
+            role="group"
+            aria-label={`${design.title} detail close-up images`}
+          >
+            {gallery.map((shot, idx) => (
+              <button
+                key={shot.src}
+                type="button"
+                onClick={() => openZoom(idx)}
+                className="group relative h-20 sm:h-24 rounded-2xl overflow-hidden border border-[#E2D6C3] bg-white shadow-xs hover:border-[#781215] transition-all cursor-zoom-in text-left"
+                aria-label={`Zoom in: ${shot.label}`}
+              >
+                <Image
+                  src={shot.src}
+                  alt={shot.alt}
+                  fill
+                  sizes="(max-width: 1024px) 32vw, 210px"
+                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#1E1614]/70 via-[#1E1614]/25 to-transparent"
+                />
+                <span className="absolute bottom-1.5 left-2 right-7 text-[10px] font-semibold tracking-wide text-[#FAF6EE] truncate">
+                  {shot.label}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-1.5 right-1.5 w-5 h-5 rounded-full bg-white/90 text-[#781215] flex items-center justify-center shadow-xs group-hover:bg-[#781215] group-hover:text-[#FAF6EE] transition-colors"
+                >
+                  <ZoomIn size={11} />
+                </span>
+              </button>
+            ))}
           </div>
         ) : (
           <div aria-hidden="true" className="hidden lg:block lg:h-24" />
@@ -639,19 +564,12 @@ export default function HoodieShowcaseCard({
           {activeZoomIdx !== null && gallery[activeZoomIdx] && (
             <div className="flex flex-col">
               <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E2D6C3] bg-white">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <h1
-                    id={lightboxTitleId}
-                    className="font-serif italic text-xl font-semibold text-[#1E1614] truncate"
-                  >
-                    {design.title} — {gallery[activeZoomIdx].label}
-                  </h1>
-                  {gallery[activeZoomIdx].premium && (
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#781215] text-[#F6D78E] text-[10px] font-bold tracking-[0.14em] uppercase shrink-0">
-                      Premium Design
-                    </span>
-                  )}
-                </div>
+                <h1
+                  id={lightboxTitleId}
+                  className="font-serif italic text-xl font-semibold text-[#1E1614]"
+                >
+                  {design.title} — {gallery[activeZoomIdx].label}
+                </h1>
                 <button
                   type="button"
                   onClick={closeZoom}
