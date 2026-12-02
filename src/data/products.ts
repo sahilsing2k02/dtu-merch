@@ -36,7 +36,13 @@ export interface HoodieDesignSpec {
   baseAdvance: number;
   discountPerUnit: number;
   highlights: { label: string; detail: string; highlight?: boolean }[];
-  gallery?: { src: string; alt: string; label: string }[];
+  gallery?: {
+    src: string;
+    alt: string;
+    label: string;
+    subtitle?: string;
+    premium?: boolean;
+  }[];
   isReplicaPlaceholder?: boolean;
 }
 
@@ -90,12 +96,26 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
         alt: "Classico 400 GSM heavy brushed cotton fleece and ribbed cuff stitching close-up",
         label: "400 GSM Fleece",
       },
+      {
+        src: "/images/classico-detail-right-sleeve.jpg",
+        alt: "Classico right sleeve DTU campus trail print showing Academic Block, Admin Block pin, and Main Gate crest",
+        label: "Right Sleeve",
+        subtitle: "Academic • Main Gate",
+        premium: true,
+      },
+      {
+        src: "/images/classico-detail-left-sleeve.jpg",
+        alt: "Classico left sleeve DTU campus landmark print showing Raj Soin Hall, Library, O.A.T., and Pragya Bhawan",
+        label: "Left Sleeve",
+        subtitle: "Raj Soin • Library • OAT",
+        premium: true,
+      },
     ],
     highlights: [
       { label: "400 GSM Fleece", detail: "Heavyweight combed cotton" },
       { label: "High-Density Prints", detail: "Crisp, fade-proof crest & arch" },
       { label: "Brushed Comfort", detail: "Soft fleece & ribbed cuffs" },
-      { label: "Campus Trail Sleeves", detail: "DTU landmark sleeve prints" },
+      { label: "Campus Trail Sleeves", detail: "Right & Left DTU landmark prints", highlight: true },
     ],
   },
 ];
