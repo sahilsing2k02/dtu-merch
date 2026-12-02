@@ -82,7 +82,7 @@ function doPost(e) {
     if (!couponHeader.getValue()) {
       couponHeader.setValue("Coupon Code");
     }
-    var rawCoupon = String(data.couponCode || "").trim().toUpperCase();
+    var rawCoupon = String(data.couponCode || "").trim();
     var cleanCoupon = /^2[A-Z0-9]{3}A[A-Z0-9]$/.test(rawCoupon) ? rawCoupon : "";
     sheet.getRange(targetRow, 17).setValue(cleanCoupon);
 

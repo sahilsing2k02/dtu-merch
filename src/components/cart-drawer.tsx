@@ -37,10 +37,10 @@ export default function CartDrawer({ open, onClose }: Props) {
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
-    const raw = couponInput.trim().toUpperCase();
+    const raw = couponInput.trim();
     if (!raw) {
       setAppliedCoupon("");
-      setCouponFeedback({ ok: false, text: "Enter a coupon code in 2XXXAX format." });
+      setCouponFeedback({ ok: false, text: "Invalid coupon code. Use 2XXXAX format." });
       return;
     }
     const normalized = normalizeCouponCode(raw);
@@ -48,7 +48,7 @@ export default function CartDrawer({ open, onClose }: Props) {
       setAppliedCoupon("");
       setCouponFeedback({
         ok: false,
-        text: "Invalid code. Use 2XXXAX format (e.g. 2K24A1).",
+        text: "Invalid coupon code. Use 2XXXAX format (numbers & capital letters only).",
       });
       return;
     }
@@ -206,7 +206,10 @@ export default function CartDrawer({ open, onClose }: Props) {
                       if (couponFeedback) setCouponFeedback(null);
                     }}
                     placeholder="Coupon code (2XXXAX)"
-                    className="w-full bg-[#FAF6EE] border border-[#E2D6C3] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#1E1614] uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal placeholder:text-[#A49486] focus:border-[#781215] outline-none"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="w-full bg-[#FAF6EE] border border-[#E2D6C3] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#1E1614] tracking-wider placeholder:tracking-normal placeholder:text-[#A49486] focus:border-[#781215] outline-none"
                   />
                 </div>
                 <button
