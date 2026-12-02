@@ -20,6 +20,7 @@ export default function CartDrawer({ open, onClose }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   if (!open) return null;
@@ -35,26 +36,61 @@ export default function CartDrawer({ open, onClose }: Props) {
     balanceAmount: balanceOnPickup,
   } = calculateCheckoutTotals(items, false);
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = couponInput.trim();
-    if (!raw) {
-      setAppliedCoupon("");
-      setCouponFeedback({ ok: false, text: "Invalid coupon code. Use 2XXXAX format." });
-      return;
-    }
-    const normalized = normalizeCouponCode(raw);
-    if (!normalized) {
-      setAppliedCoupon("");
-      setCouponFeedback({
+  const verifyCouponWithBackend = async (
+    rawCode: string
+  ): Promise<{ ok: boolean; code: string; error?: string }> => {
+    const formatted = normalizeCouponCode(rawCode);
+    if (!formatted) {
+      return {
         ok: false,
-        text: "Invalid coupon code. Use 2XXXAX format (numbers & capital letters only).",
+        code: "",
+        error: "Invalid coupon code. Use 2XXXAX format (numbers & capital letters only).",
+      };
+    }
+    setCheckingCoupon(true);
+    try {
+      const res = await fetch("/api/coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: formatted }),
       });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.valid && typeof json.code === "string") {
+        return { ok: true, code: json.code };
+      }
+      return { ok: false, code: "", error: "Invalid coupon code" };
+    } catch {
+      return { ok: false, code: "", error: "Could not verify coupon right now. Try again." };
+    } finally {
+      setCheckingCoupon(false);
+    }
+  };
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await verifyCouponWithBackend(couponInput);
+    if (!res.ok) {
+      setAppliedCoupon("");
+      setCouponFeedback({ ok: false, text: res.error || "Invalid coupon code" });
       return;
     }
-    setCouponInput(normalized);
-    setAppliedCoupon(normalized);
-    setCouponFeedback({ ok: true, text: `✓ Coupon ${normalized} saved` });
+    setCouponInput(res.code);
+    setAppliedCoupon(res.code);
+    setCouponFeedback({ ok: true, text: `✓ Coupon ${res.code} saved` });
+  };
+
+  const handleReserveClick = async () => {
+    if (!appliedCoupon && !couponFeedback && normalizeCouponCode(couponInput)) {
+      const res = await verifyCouponWithBackend(couponInput);
+      if (!res.ok) {
+        setCouponFeedback({ ok: false, text: res.error || "Invalid coupon code" });
+        return;
+      }
+      setCouponInput(res.code);
+      setAppliedCoupon(res.code);
+      setCouponFeedback({ ok: true, text: `✓ Coupon ${res.code} saved` });
+    }
+    setShowForm(true);
   };
 
   const buildWhatsAppOrder = () => {
@@ -202,7 +238,9 @@ export default function CartDrawer({ open, onClose }: Props) {
                     onChange={(e) => {
                       const nextVal = e.target.value;
                       setCouponInput(nextVal);
-                      setAppliedCoupon(normalizeCouponCode(nextVal));
+                      if (nextVal.trim() !== appliedCoupon) {
+                        setAppliedCoupon("");
+                      }
                       if (couponFeedback) setCouponFeedback(null);
                     }}
                     placeholder="Coupon code (2XXXAX)"
@@ -214,9 +252,10 @@ export default function CartDrawer({ open, onClose }: Props) {
                 </div>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-[#FAF6EE] hover:bg-[#F3ECE0] border border-[#E2D6C3] rounded-xl text-xs font-bold text-[#781215] transition-colors cursor-pointer"
+                  disabled={checkingCoupon}
+                  className="px-4 py-1.5 bg-[#FAF6EE] hover:bg-[#F3ECE0] disabled:opacity-60 border border-[#E2D6C3] rounded-xl text-xs font-bold text-[#781215] transition-colors cursor-pointer"
                 >
-                  Apply
+                  {checkingCoupon ? "..." : "Apply"}
                 </button>
               </div>
               {couponFeedback ? (
@@ -280,8 +319,9 @@ export default function CartDrawer({ open, onClose }: Props) {
             </p>
 
             <button
-              onClick={() => setShowForm(true)}
-              className="w-full py-3.5 rounded-full bg-[#781215] text-[#FAF6EE] font-bold text-xs tracking-[0.18em] uppercase hover:bg-[#5E0D10] transition-colors cursor-pointer shadow-md shadow-[#781215]/15"
+              onClick={handleReserveClick}
+              disabled={checkingCoupon}
+              className="w-full py-3.5 rounded-full bg-[#781215] text-[#FAF6EE] font-bold text-xs tracking-[0.18em] uppercase hover:bg-[#5E0D10] disabled:opacity-70 transition-colors cursor-pointer shadow-md shadow-[#781215]/15"
             >
               Reserve for Pick-up
             </button>

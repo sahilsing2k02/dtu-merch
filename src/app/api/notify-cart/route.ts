@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
+import { verifyAllowedCoupon } from "@/utils/coupon-server";
 import { appendToGoogleSheet, sheetPayloadFromNotifyFields } from "@/utils/sheets";
 
 const TARGET_EMAIL = "merchdtudce@gmail.com";
@@ -69,6 +70,9 @@ export async function POST(req: Request) {
     const parsedAttachment = attachmentDataUrl ? parseDataUrl(attachmentDataUrl) : null;
 
     const fields = Object.fromEntries(Object.entries(data).filter(([k]) => !k.startsWith("_")));
+    if ("Coupon_Applied" in fields) {
+      fields.Coupon_Applied = verifyAllowedCoupon(String(fields.Coupon_Applied ?? ""));
+    }
 
     const rows = Object.entries(fields)
       .map(

@@ -1,4 +1,4 @@
-import { normalizeCouponCode } from "./coupon";
+import { verifyAllowedCoupon } from "./coupon-server";
 
 export interface SheetReservationPayload {
   reservationId: string;
@@ -65,7 +65,7 @@ export function sheetPayloadFromNotifyFields(
     totalAmount: parseRupeeAmount(fields.Total_Amount),
     pickupPoint: String(fields.Pickup_Point || ""),
     timestampIst: String(fields["Timestamp (IST)"] || ""),
-    couponCode: normalizeCouponCode(String(fields.Coupon_Applied || fields.Coupon_Code || "")),
+    couponCode: verifyAllowedCoupon(String(fields.Coupon_Applied || fields.Coupon_Code || "")),
   };
 }
 
@@ -78,7 +78,7 @@ export async function appendToGoogleSheet(payload: SheetReservationPayload) {
 
   const safePayload: SheetReservationPayload = {
     ...payload,
-    couponCode: normalizeCouponCode(payload.couponCode),
+    couponCode: verifyAllowedCoupon(payload.couponCode),
   };
 
   const res = await fetch(webhookUrl, {
