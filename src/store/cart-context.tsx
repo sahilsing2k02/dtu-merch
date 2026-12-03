@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
-import { products, HOODIE_DESIGNS } from "@/data/products";
+import { products, HOODIE_DESIGNS, isProductInStock } from "@/data/products";
 
 export interface CartItem {
   productId: string;
@@ -136,6 +136,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const key = (p: string, c: string, s: string) => `${p}-${c}-${s}`;
 
   const addItem = useCallback((item: Omit<CartItem, "qty">) => {
+    if (!isProductInStock(item.productId)) return;
     const match = products.find((p) => p.id === item.productId) || products[0];
     const catalogPrice = item.price > 0 ? item.price : (match?.price ?? item.price);
     const discountPerUnit = match?.discountPerUnit ?? item.discountPerUnit ?? 0;

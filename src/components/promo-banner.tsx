@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock, Ticket } from "lucide-react";
+import { IS_STORE_OUT_OF_STOCK } from "@/data/products";
 import { useOfferCountdown } from "@/utils/offer-timer";
 
 const OFFER_TIERS = [
@@ -13,6 +14,35 @@ export default function PromoBanner() {
   const expired = Boolean(countdown?.expired);
 
   const pad = (n: number) => String(n).padStart(2, "0");
+
+  if (IS_STORE_OUT_OF_STOCK) {
+    return (
+      <section className="pt-5 pb-1">
+        <div className="max-w-5xl mx-auto px-5 md:px-8">
+          <div
+            className="relative overflow-hidden rounded-2xl border px-6 sm:px-10 py-4 sm:py-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#1E1614] border-[#3A2E2B] text-[#FAF6EE]"
+            aria-live="polite"
+          >
+            <div className="text-center sm:text-left">
+              <div className="inline-flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#D96B6B] shrink-0" aria-hidden="true" />
+                <span className="text-xs sm:text-[13px] font-bold tracking-[0.18em] uppercase text-[#F6D78E]">
+                  Out of Stock • Ordering Closed
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm font-medium text-[#FAF6EE]/90 mt-1">
+                Classico Edition is currently sold out — new orders are temporarily paused.
+              </p>
+            </div>
+            <span className="px-4 py-2 rounded-full bg-white/10 border border-white/15 text-xs font-bold tracking-[0.16em] uppercase text-[#FAF6EE] shrink-0">
+              Sold Out
+            </span>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const timerUnits = [
     { label: "Days", value: countdown ? pad(countdown.days) : "--" },
     { label: "Hrs", value: countdown ? pad(countdown.hours) : "--" },

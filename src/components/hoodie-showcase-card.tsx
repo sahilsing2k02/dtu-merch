@@ -190,6 +190,14 @@ const SHADOW_CARD_CSS = `
     text-transform: uppercase !important;
     font-weight: 700 !important;
   }
+  .add:disabled,
+  .add[aria-disabled="true"] {
+    background: #8E7F74 !important;
+    color: #FAF6EE !important;
+    cursor: not-allowed !important;
+    opacity: 0.9 !important;
+    transform: none !important;
+  }
   .dtu-highlights {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
@@ -369,6 +377,19 @@ export default function HoodieShowcaseCard({
           .join("");
       }
 
+      if (design.inStock === false) {
+        const addBtn = root.querySelector(".add") as HTMLButtonElement | null;
+        if (addBtn) {
+          addBtn.disabled = true;
+          addBtn.setAttribute("aria-disabled", "true");
+          addBtn.textContent = "Out of Stock";
+        }
+        const noteEl = root.querySelector(".note");
+        if (noteEl && !noteEl.textContent) {
+          noteEl.textContent = "Currently out of stock. Orders are temporarily closed.";
+        }
+      }
+
       return Boolean(root.getElementById("dtu-theme-sync") && heading && highlightsEl);
     };
 
@@ -392,6 +413,7 @@ export default function HoodieShowcaseCard({
 
     const handleAddToCart = (e: Event) => {
       e.stopPropagation();
+      if (design.inStock === false) return;
       const detail = (e as CustomEvent<DtuAddToCartDetail>).detail;
       if (!detail) return;
 
@@ -434,10 +456,15 @@ export default function HoodieShowcaseCard({
     <article className="min-w-0 flex flex-col">
       {/* Floating Edition Label Above the 3D Model */}
       <header className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#781215] text-[#FAF6EE] text-[10px] font-bold tracking-[0.16em] uppercase">
             {design.editionNumber}
           </span>
+          {design.inStock === false && (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#1E1614] text-[#FAF6EE] text-[10px] font-bold tracking-[0.16em] uppercase">
+              Out of Stock
+            </span>
+          )}
           <span className="text-xs font-semibold text-[#1E1614]">
             {design.editionTag}
           </span>
@@ -491,55 +518,81 @@ export default function HoodieShowcaseCard({
           <div aria-hidden="true" className="hidden lg:block lg:h-24" />
         )}
 
-        {/* Classy Offer Countdown Reminder */}
-        <aside
-          aria-label="Launch offer reminder countdown"
-          className="relative overflow-hidden rounded-2xl bg-white border border-[#E2D6C3] shadow-xs px-4 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 lg:h-24"
-        >
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-[#781215]"
-          />
-          <div className="pl-1.5 min-w-0">
-            <div className="inline-flex items-center gap-1.5">
-              {!offerExpired && (
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#781215] opacity-60" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#781215]" />
-                </span>
-              )}
-              <Clock size={12} className="text-[#781215] shrink-0" />
-              <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-[#781215]">
-                {offerExpired ? "Offer Ended" : "Launch Offer Ends In"}
-              </span>
-            </div>
-            <p className="font-serif italic text-base sm:text-[1.0625rem] font-semibold text-[#1E1614] leading-tight mt-0.5 truncate">
-              {offerExpired
-                ? "Closed 4 Dec, 11:59 PM IST"
-                : "Ends 4 Dec, 11:59 PM IST"}
-            </p>
-          </div>
-
-          <div
-            className={`grid grid-cols-4 gap-1.5 shrink-0 w-full sm:w-auto ${
-              offerExpired ? "opacity-60" : ""
-            }`}
+        {/* Right-Column Status Card: Out of Stock or Offer Countdown Reminder */}
+        {design.inStock === false ? (
+          <aside
+            aria-label="Stock status notice"
+            className="relative overflow-hidden rounded-2xl bg-[#1E1614] border border-[#3A2E2B] shadow-xs px-4 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 lg:h-24 text-[#FAF6EE]"
           >
-            {reminderUnits.map((unit) => (
-              <div
-                key={unit.label}
-                className="rounded-xl bg-[#FAF6EE] border border-[#E2D6C3] px-2 sm:px-2.5 py-1.5 text-center min-w-[2.75rem]"
-              >
-                <p className="font-serif text-lg sm:text-xl font-bold leading-none tabular-nums text-[#781215]">
-                  {unit.value}
-                </p>
-                <p className="text-[8px] font-bold tracking-[0.12em] uppercase text-[#6E5D53] mt-1">
-                  {unit.label}
-                </p>
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-[#F6D78E]"
+            />
+            <div className="pl-1.5 min-w-0">
+              <div className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#D96B6B] shrink-0" aria-hidden="true" />
+                <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-[#F6D78E]">
+                  Sold Out
+                </span>
               </div>
-            ))}
-          </div>
-        </aside>
+              <p className="font-serif italic text-base sm:text-[1.0625rem] font-semibold text-[#FAF6EE] leading-tight mt-0.5 truncate">
+                Currently Out of Stock
+              </p>
+            </div>
+            <span className="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold tracking-[0.16em] uppercase text-[#FAF6EE] shrink-0">
+              Orders Paused
+            </span>
+          </aside>
+        ) : (
+          <aside
+            aria-label="Launch offer reminder countdown"
+            className="relative overflow-hidden rounded-2xl bg-white border border-[#E2D6C3] shadow-xs px-4 sm:px-5 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 lg:h-24"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-[#781215]"
+            />
+            <div className="pl-1.5 min-w-0">
+              <div className="inline-flex items-center gap-1.5">
+                {!offerExpired && (
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#781215] opacity-60" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#781215]" />
+                  </span>
+                )}
+                <Clock size={12} className="text-[#781215] shrink-0" />
+                <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-[#781215]">
+                  {offerExpired ? "Offer Ended" : "Launch Offer Ends In"}
+                </span>
+              </div>
+              <p className="font-serif italic text-base sm:text-[1.0625rem] font-semibold text-[#1E1614] leading-tight mt-0.5 truncate">
+                {offerExpired
+                  ? "Closed 4 Dec, 11:59 PM IST"
+                  : "Ends 4 Dec, 11:59 PM IST"}
+              </p>
+            </div>
+
+            <div
+              className={`grid grid-cols-4 gap-1.5 shrink-0 w-full sm:w-auto ${
+                offerExpired ? "opacity-60" : ""
+              }`}
+            >
+              {reminderUnits.map((unit) => (
+                <div
+                  key={unit.label}
+                  className="rounded-xl bg-[#FAF6EE] border border-[#E2D6C3] px-2 sm:px-2.5 py-1.5 text-center min-w-[2.75rem]"
+                >
+                  <p className="font-serif text-lg sm:text-xl font-bold leading-none tabular-nums text-[#781215]">
+                    {unit.value}
+                  </p>
+                  <p className="text-[8px] font-bold tracking-[0.12em] uppercase text-[#6E5D53] mt-1">
+                    {unit.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </aside>
+        )}
       </div>
 
       {/* 3D Model outside card on top + Card body (Size, Customizer, Price, CTA) directly below */}
@@ -550,6 +603,7 @@ export default function HoodieShowcaseCard({
         design={design.colourwayKey}
         price={design.salePrice}
         currency="INR"
+        {...(design.inStock === false ? { "out-of-stock": "" } : {})}
       />
 
       {/* Accessible Native Lightbox Dialog for Zoomed Close-Up Shots */}

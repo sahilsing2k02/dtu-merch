@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, Minus, Plus, Trash2, MessageCircle, ShoppingBag, Ticket } from "lucide-react";
+import { IS_STORE_OUT_OF_STOCK, isProductInStock } from "@/data/products";
 import { useCart, calculateCheckoutTotals } from "@/store/cart-context";
 import { normalizeCouponCode, verifyCouponWithServer } from "@/utils/coupon";
 import { sendEmailNotification } from "@/utils/notify";
@@ -15,6 +16,7 @@ interface Props {
 
 export default function CartDrawer({ open, onClose }: Props) {
   const { items, updateQty, removeItem, totalItems } = useCart();
+  const outOfStock = IS_STORE_OUT_OF_STOCK || items.some((i) => !isProductInStock(i.productId));
   const countdown = useOfferCountdown();
   const offerExpired = Boolean(countdown?.expired);
   const [showForm, setShowForm] = useState(false);
@@ -60,6 +62,7 @@ export default function CartDrawer({ open, onClose }: Props) {
   };
 
   const handleReserveClick = async () => {
+    if (outOfStock) return;
     if (!appliedCoupon && !couponFeedback && normalizeCouponCode(couponInput)) {
       const res = await verifyCouponWithBackend(couponInput);
       if (!res.ok) {
@@ -121,10 +124,12 @@ export default function CartDrawer({ open, onClose }: Props) {
                 <ShoppingBag size={22} />
               </div>
               <p className="font-serif text-xl font-bold text-[#1E1614] mb-1">
-                Your bag is empty
+                {IS_STORE_OUT_OF_STOCK ? "Currently Out of Stock" : "Your bag is empty"}
               </p>
               <p className="text-[#6E5D53] text-xs mb-5">
-                Explore the Off-White DTU &apos;41 hoodie.
+                {IS_STORE_OUT_OF_STOCK
+                  ? "Classico Edition is sold out. Ordering is temporarily closed."
+                  : "Explore the Off-White DTU '41 hoodie."}
               </p>
               <button
                 onClick={onClose}
@@ -141,9 +146,16 @@ export default function CartDrawer({ open, onClose }: Props) {
                   className="flex gap-4 bg-white rounded-2xl border border-[#E2D6C3] p-4 shadow-xs"
                 >
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-serif font-bold text-base text-[#1E1614] truncate">
-                      {item.name}
-                    </h4>
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-serif font-bold text-base text-[#1E1614] truncate">
+                        {item.name}
+                      </h4>
+                      {(outOfStock || !isProductInStock(item.productId)) && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#1E1614] text-[#F6D78E] text-[9px] font-bold tracking-[0.12em] uppercase shrink-0">
+                          Out of Stock
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[#6E5D53] text-xs mt-0.5">
                       {item.color} · Size {item.size}
                     </p>
@@ -304,41 +316,61 @@ export default function CartDrawer({ open, onClose }: Props) {
               Classico ₹899 advance (₹999 w/ custom name) • Rest at delivery
             </p>
 
+            {outOfStock && (
+              <div className="rounded-xl bg-[#1E1614] border border-[#3A2E2B] px-3.5 py-2.5 text-xs text-[#FAF6EE]">
+                <strong className="text-[#F6D78E] uppercase tracking-wider text-[10px] block mb-0.5">
+                  Out of Stock
+                </strong>
+                Classico Edition is currently sold out and cannot be ordered.
+              </div>
+            )}
+
             <button
               onClick={handleReserveClick}
-              disabled={checkingCoupon}
-              className="w-full py-3.5 rounded-full bg-[#781215] text-[#FAF6EE] font-bold text-xs tracking-[0.18em] uppercase hover:bg-[#5E0D10] disabled:opacity-70 transition-colors cursor-pointer shadow-md shadow-[#781215]/15"
+              disabled={checkingCoupon || outOfStock}
+              className="w-full py-3.5 rounded-full bg-[#781215] text-[#FAF6EE] font-bold text-xs tracking-[0.18em] uppercase hover:bg-[#5E0D10] disabled:bg-[#8E7F74] disabled:cursor-not-allowed disabled:opacity-90 transition-colors cursor-pointer shadow-md shadow-[#781215]/15"
             >
-              Reserve for Pick-up
+              {outOfStock ? "Out of Stock — Orders Closed" : "Reserve for Pick-up"}
             </button>
 
-            <a
-              href={buildWhatsAppOrder()}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => {
-                sendEmailNotification({
-                  subject: `💬 WhatsApp Order Initiated (₹${finalPrice.toLocaleString("en-IN")})`,
-                  data: {
-                    Event: "Order via WhatsApp Clicked",
-                    Coupon_ID: appliedCoupon,
-                    Coupon_Discount: couponDiscount > 0 ? `-₹${couponDiscount.toLocaleString("en-IN")}` : "₹0",
-                    Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit}/hoodie)` : "₹0",
-                    Items: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
-                    Total_Amount: `₹${finalPrice.toLocaleString("en-IN")}`,
-                  },
-                });
-              }}
-              className="w-full py-3 rounded-full border border-[#1E8E4E] text-[#1E8E4E] font-bold text-xs tracking-[0.16em] uppercase flex items-center justify-center gap-2 hover:bg-[#1E8E4E]/10 transition-colors"
-            >
-              <MessageCircle size={15} />
-              Order via WhatsApp
-            </a>
+            {outOfStock ? (
+              <button
+                type="button"
+                disabled
+                className="w-full py-3 rounded-full border border-[#D4C5B2] text-[#8E7F74] font-bold text-xs tracking-[0.16em] uppercase flex items-center justify-center gap-2 cursor-not-allowed opacity-75"
+              >
+                <MessageCircle size={15} />
+                Order via WhatsApp Unavailable
+              </button>
+            ) : (
+              <a
+                href={buildWhatsAppOrder()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  sendEmailNotification({
+                    subject: `💬 WhatsApp Order Initiated (₹${finalPrice.toLocaleString("en-IN")})`,
+                    data: {
+                      Event: "Order via WhatsApp Clicked",
+                      Coupon_ID: appliedCoupon,
+                      Coupon_Discount: couponDiscount > 0 ? `-₹${couponDiscount.toLocaleString("en-IN")}` : "₹0",
+                      Bundle_Discount: bulkDiscount > 0 ? `-₹${bulkDiscount.toLocaleString("en-IN")} (₹${bulkPerUnit}/hoodie)` : "₹0",
+                      Items: items.map((i) => `${i.name} (${i.color}, ${i.size}) x${i.qty} - ₹${i.price * i.qty}`).join(" | "),
+                      Total_Amount: `₹${finalPrice.toLocaleString("en-IN")}`,
+                    },
+                  });
+                }}
+                className="w-full py-3 rounded-full border border-[#1E8E4E] text-[#1E8E4E] font-bold text-xs tracking-[0.16em] uppercase flex items-center justify-center gap-2 hover:bg-[#1E8E4E]/10 transition-colors"
+              >
+                <MessageCircle size={15} />
+                Order via WhatsApp
+              </a>
+            )}
           </div>
         )}
       </div>
 
-      {showForm && (
+      {showForm && !outOfStock && (
         <ReservationForm
           appliedCoupon={appliedCoupon || undefined}
           onCouponChange={(nextCode) => {

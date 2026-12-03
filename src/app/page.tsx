@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Script from "next/script";
 import { CartProvider } from "@/store/cart-context";
-import { HOODIE_DESIGNS } from "@/data/products";
+import { HOODIE_DESIGNS, IS_STORE_OUT_OF_STOCK } from "@/data/products";
 import AnnouncementTicker from "@/components/announcement-ticker";
 import Navbar from "@/components/navbar";
 import HeroSection from "@/components/hero-section";
@@ -48,15 +48,16 @@ function StorePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
           <div>
             <p className="text-[11px] tracking-[0.24em] text-[#781215] font-bold uppercase mb-1.5">
-              Customize &amp; Reserve
+              {IS_STORE_OUT_OF_STOCK ? "Out of Stock • Preview Only" : "Customize & Reserve"}
             </p>
             <h2 className="font-serif text-3xl md:text-4xl font-bold tracking-tight text-[#1E1614]">
               Classico Edition. Custom Name &amp; Batch.
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-[#6E5D53] max-w-md">
-            Rotate the 3D hoodie 360°, preview your name &amp; B.Tech batch on
-            the back, and customize your fit below.
+            {IS_STORE_OUT_OF_STOCK
+              ? "Rotate the 3D hoodie 360° below. This edition is currently out of stock and ordering is closed."
+              : "Rotate the 3D hoodie 360°, preview your name & B.Tech batch on the back, and customize your fit below."}
           </p>
         </div>
 
@@ -71,7 +72,7 @@ function StorePage() {
           ))}
         </div>
 
-        <Script src="/js/dtu-hoodie.js?v=50" strategy="afterInteractive" />
+        <Script src="/js/dtu-hoodie.js?v=52" strategy="afterInteractive" />
       </section>
 
       {/* Heritage / About section */}

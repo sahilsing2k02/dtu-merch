@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
+import { IS_STORE_OUT_OF_STOCK } from "@/data/products";
 import { appendToGoogleSheet, type SheetReservationPayload } from "@/utils/sheets";
 
 export type { SheetReservationPayload };
 
 export async function POST(req: Request) {
   try {
+    if (IS_STORE_OUT_OF_STOCK) {
+      return NextResponse.json(
+        { success: false, outOfStock: true, error: "This product is currently out of stock." },
+        { status: 409 }
+      );
+    }
     const payload = (await req.json()) as SheetReservationPayload;
     const outcome = await appendToGoogleSheet(payload);
     return NextResponse.json({

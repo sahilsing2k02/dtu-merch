@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ShoppingBag, Menu, X, Tag } from "lucide-react";
+import { IS_STORE_OUT_OF_STOCK } from "@/data/products";
 import { useCart } from "@/store/cart-context";
 
 interface NavbarProps {
@@ -30,24 +31,33 @@ export default function Navbar({ onCartOpen, onSizeGuideOpen }: NavbarProps) {
           </a>
 
           <div className="hidden lg:inline-flex items-center pl-4 border-l border-[#E2D6C3]">
-            <a
-              href="#collection"
-              className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#781215] to-[#5E0D10] text-[#FAF6EE] border border-[#5E0D10] text-xs font-semibold shadow-sm hover:shadow-md transition-shadow whitespace-nowrap"
-            >
-              <span className="inline-flex items-center gap-1 bg-[#F6D78E] text-[#1E1614] text-[10px] font-extrabold tracking-[0.12em] uppercase px-2 py-0.5 rounded-full shrink-0">
-                <Tag size={10} />
-                Group Deal
+            {IS_STORE_OUT_OF_STOCK ? (
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1E1614] text-[#FAF6EE] border border-[#3A2E2B] text-xs font-semibold whitespace-nowrap">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#D96B6B]/20 text-[#F6D78E] text-[10px] font-extrabold tracking-[0.12em] uppercase">
+                  Out of Stock
+                </span>
+                <span>Currently Sold Out • Orders Paused</span>
               </span>
-              <span>
-                <strong className="font-bold">Buy 3:</strong>{" "}
-                <strong className="text-[#F6D78E] font-extrabold">₹100 OFF</strong>/hoodie
-              </span>
-              <span className="text-[#FAF6EE]/40">•</span>
-              <span>
-                <strong className="font-bold">Buy 5:</strong>{" "}
-                <strong className="text-[#F6D78E] font-extrabold">₹150 OFF</strong>/hoodie
-              </span>
-            </a>
+            ) : (
+              <a
+                href="#collection"
+                className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#781215] to-[#5E0D10] text-[#FAF6EE] border border-[#5E0D10] text-xs font-semibold shadow-sm hover:shadow-md transition-shadow whitespace-nowrap"
+              >
+                <span className="inline-flex items-center gap-1 bg-[#F6D78E] text-[#1E1614] text-[10px] font-extrabold tracking-[0.12em] uppercase px-2 py-0.5 rounded-full shrink-0">
+                  <Tag size={10} />
+                  Group Deal
+                </span>
+                <span>
+                  <strong className="font-bold">Buy 3:</strong>{" "}
+                  <strong className="text-[#F6D78E] font-extrabold">₹100 OFF</strong>/hoodie
+                </span>
+                <span className="text-[#FAF6EE]/40">•</span>
+                <span>
+                  <strong className="font-bold">Buy 5:</strong>{" "}
+                  <strong className="text-[#F6D78E] font-extrabold">₹150 OFF</strong>/hoodie
+                </span>
+              </a>
+            )}
           </div>
         </div>
 
@@ -88,25 +98,34 @@ export default function Navbar({ onCartOpen, onSizeGuideOpen }: NavbarProps) {
         </div>
       </div>
 
-      {/* Eye-catching promotional bundle strip for mobile/tablet */}
-      <a
-        href="#collection"
-        className="lg:hidden border-t border-[#5E0D10]/25 bg-gradient-to-r from-[#781215] via-[#6D1013] to-[#5E0D10] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#FAF6EE] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1"
-      >
-        <span className="inline-flex items-center gap-1 bg-[#F6D78E] text-[#1E1614] text-[10px] font-extrabold tracking-[0.12em] uppercase px-2 py-0.5 rounded-full shrink-0">
-          <Tag size={10} />
-          Offer
-        </span>
-        <span>
-          <strong className="font-bold">Buy 3:</strong>{" "}
-          <strong className="text-[#F6D78E] font-extrabold">₹100 OFF</strong>/hoodie
-        </span>
-        <span className="text-[#FAF6EE]/40">•</span>
-        <span>
-          <strong className="font-bold">Buy 5:</strong>{" "}
-          <strong className="text-[#F6D78E] font-extrabold">₹150 OFF</strong>/hoodie
-        </span>
-      </a>
+      {/* Mobile banner: Out of Stock notice or promotional bundle strip */}
+      {IS_STORE_OUT_OF_STOCK ? (
+        <div className="lg:hidden border-t border-[#3A2E2B] bg-[#1E1614] px-3.5 py-2 text-xs font-semibold text-[#FAF6EE] flex items-center justify-center gap-2">
+          <span className="px-2 py-0.5 rounded-full bg-[#F6D78E] text-[#1E1614] text-[10px] font-extrabold tracking-[0.12em] uppercase">
+            Out of Stock
+          </span>
+          <span>Orders temporarily closed</span>
+        </div>
+      ) : (
+        <a
+          href="#collection"
+          className="lg:hidden border-t border-[#5E0D10]/25 bg-gradient-to-r from-[#781215] via-[#6D1013] to-[#5E0D10] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#FAF6EE] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1"
+        >
+          <span className="inline-flex items-center gap-1 bg-[#F6D78E] text-[#1E1614] text-[10px] font-extrabold tracking-[0.12em] uppercase px-2 py-0.5 rounded-full shrink-0">
+            <Tag size={10} />
+            Offer
+          </span>
+          <span>
+            <strong className="font-bold">Buy 3:</strong>{" "}
+            <strong className="text-[#F6D78E] font-extrabold">₹100 OFF</strong>/hoodie
+          </span>
+          <span className="text-[#FAF6EE]/40">•</span>
+          <span>
+            <strong className="font-bold">Buy 5:</strong>{" "}
+            <strong className="text-[#F6D78E] font-extrabold">₹150 OFF</strong>/hoodie
+          </span>
+        </a>
+      )}
 
       {/* Mobile drawer */}
       {menuOpen && (

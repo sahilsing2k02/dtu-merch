@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
+import { IS_STORE_OUT_OF_STOCK } from "@/data/products";
 import { verifyAllowedCoupon } from "@/utils/coupon-server";
 import { appendToGoogleSheet, sheetPayloadFromNotifyFields } from "@/utils/sheets";
 
@@ -70,6 +71,15 @@ export async function POST(req: Request) {
     const parsedAttachment = attachmentDataUrl ? parseDataUrl(attachmentDataUrl) : null;
 
     const fields = Object.fromEntries(Object.entries(data).filter(([k]) => !k.startsWith("_")));
+    if (
+      IS_STORE_OUT_OF_STOCK &&
+      (fields.Event === "Campus Pick-up Reservation" || fields.Event === "Order via WhatsApp Clicked")
+    ) {
+      return NextResponse.json(
+        { success: false, outOfStock: true, error: "This product is currently out of stock." },
+        { status: 409 }
+      );
+    }
     if ("Coupon_ID" in fields) {
       fields.Coupon_ID = verifyAllowedCoupon(String(fields.Coupon_ID ?? ""));
     }

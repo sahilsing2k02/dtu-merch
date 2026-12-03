@@ -22,6 +22,7 @@ export interface HoodieProduct {
   backText: string[];
   backSubtext: string;
   image?: string;
+  inStock?: boolean;
 }
 
 export interface HoodieDesignSpec {
@@ -35,6 +36,7 @@ export interface HoodieDesignSpec {
   salePrice: number;
   baseAdvance: number;
   discountPerUnit: number;
+  inStock?: boolean;
   highlights: { label: string; detail: string }[];
   gallery?: { src: string; alt: string; label: string }[];
   isReplicaPlaceholder?: boolean;
@@ -73,6 +75,7 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
     salePrice: 1299,
     baseAdvance: 899,
     discountPerUnit: 0,
+    inStock: false,
     isReplicaPlaceholder: false,
     gallery: [
       {
@@ -99,6 +102,17 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
     ],
   },
 ];
+
+export const IS_STORE_OUT_OF_STOCK = HOODIE_DESIGNS.every((d) => d.inStock === false);
+
+export function isProductInStock(productId?: string): boolean {
+  if (IS_STORE_OUT_OF_STOCK) return false;
+  const designMatch = HOODIE_DESIGNS.find((d) => d.id === productId);
+  if (designMatch) return designMatch.inStock !== false;
+  const productMatch = products.find((p) => p.id === productId);
+  if (productMatch) return productMatch.inStock !== false;
+  return true;
+}
 
 export const COMPARISON_CHECKLIST: ComparisonRow[] = [
   {
@@ -148,6 +162,7 @@ export const products: HoodieProduct[] = [
     price: 1399,
     originalPrice: 1399,
     discountPerUnit: 0,
+    inStock: false,
     specs: ["400 GSM FLEECE", "OXBLOOD STRIPE", "PUFF & CREST PRINT"],
     image: "/images/dtu-cream-hoodie.jpg",
     colors: [
@@ -174,6 +189,7 @@ export const products: HoodieProduct[] = [
     price: 1299,
     originalPrice: 1500,
     discountPerUnit: 0,
+    inStock: false,
     specs: ["400 GSM FLEECE", "CLEAN SLEEVES", "CUSTOM NAME & BATCH"],
     image: "/images/dtu-cream-hoodie.jpg",
     colors: [
@@ -200,6 +216,7 @@ export const products: HoodieProduct[] = [
     price: 1299,
     originalPrice: 1299,
     discountPerUnit: 0,
+    inStock: false,
     specs: ["400 GSM FLEECE", "CLEAN SLEEVES", "PUFF & CREST PRINT"],
     image: "/images/dtu-cream-hoodie.jpg",
     colors: [

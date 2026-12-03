@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { X, CheckCircle, MessageCircle, Minus, Plus } from "lucide-react";
 import { useCart, getItemAdvancePerUnit, calculateCheckoutTotals } from "@/store/cart-context";
-import { HOODIE_DESIGNS, PICKUP_POINTS } from "@/data/products";
+import { HOODIE_DESIGNS, IS_STORE_OUT_OF_STOCK, PICKUP_POINTS, isProductInStock } from "@/data/products";
 import { normalizeCouponCode, verifyCouponWithServer } from "@/utils/coupon";
 import { sendEmailNotification } from "@/utils/notify";
 
@@ -21,6 +21,7 @@ interface Props {
 
 export default function ReservationForm({ onClose, appliedCoupon, onCouponChange }: Props) {
   const { items, updateQty, clearCart } = useCart();
+  const outOfStock = IS_STORE_OUT_OF_STOCK || items.some((i) => !isProductInStock(i.productId));
   const initialCoupon = normalizeCouponCode(appliedCoupon);
   const [couponInput, setCouponInput] = useState(initialCoupon);
   const [verifiedCoupon, setVerifiedCoupon] = useState(initialCoupon);
@@ -118,6 +119,11 @@ export default function ReservationForm({ onClose, appliedCoupon, onCouponChange
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError("");
+
+    if (outOfStock) {
+      setFormError("Classico is currently out of stock and ordering is closed.");
+      return;
+    }
 
     if (items.length === 0 || totalItems === 0) {
       setFormError("Your bag is empty. Add at least one hoodie before confirming.");
@@ -750,12 +756,23 @@ export default function ReservationForm({ onClose, appliedCoupon, onCouponChange
               </p>
             )}
 
+            {outOfStock && (
+              <div className="rounded-xl bg-[#1E1614] border border-[#3A2E2B] px-3.5 py-2.5 text-xs text-[#FAF6EE]">
+                <strong className="text-[#F6D78E] uppercase tracking-wider text-[10px] block mb-0.5">
+                  Out of Stock
+                </strong>
+                Ordering is currently closed for this edition.
+              </div>
+            )}
+
             <button
               type="submit"
-              disabled={submitting || totalItems === 0}
-              className="w-full py-3.5 rounded-full bg-[#781215] text-[#FAF6EE] font-bold text-xs tracking-[0.18em] uppercase hover:bg-[#5E0D10] disabled:opacity-65 transition-colors cursor-pointer shadow-md shadow-[#781215]/15"
+              disabled={submitting || totalItems === 0 || outOfStock}
+              className="w-full py-3.5 rounded-full bg-[#781215] text-[#FAF6EE] font-bold text-xs tracking-[0.18em] uppercase hover:bg-[#5E0D10] disabled:bg-[#8E7F74] disabled:cursor-not-allowed disabled:opacity-85 transition-colors cursor-pointer shadow-md shadow-[#781215]/15"
             >
-              {submitting
+              {outOfStock
+                ? "Out of Stock — Orders Closed"
+                : submitting
                 ? "Submitting Reservation..."
                 : `Confirm Reservation (Paid ₹${advancePayable.toLocaleString("en-IN")})`}
             </button>
