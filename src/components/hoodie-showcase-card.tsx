@@ -353,7 +353,11 @@ export default function HoodieShowcaseCard({
       if (!root.getElementById("dtu-theme-sync")) {
         const style = document.createElement("style");
         style.id = "dtu-theme-sync";
-        style.textContent = SHADOW_CARD_CSS;
+        style.textContent =
+          SHADOW_CARD_CSS +
+          (design.colourwayKey === "noir"
+            ? `\n.put-name-card input#nm:not(:placeholder-shown) { font-family: 'Graduate DTU', var(--sans) !important; text-transform: uppercase !important; letter-spacing: 0.04em !important; color: #781215 !important; font-weight: 700 !important; }`
+            : "");
         root.appendChild(style);
       }
 

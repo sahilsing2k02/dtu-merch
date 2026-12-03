@@ -174,6 +174,7 @@ export default function ReservationForm({ onClose, appliedCoupon, onCouponChange
       new Set(
         items.map((i) => {
           const low = `${i.productId} ${i.name}`.toLowerCase();
+          if (low.includes("black") || low.includes("noir") || low.includes("27")) return "Classico Black";
           if (low.includes("minimo") || low.includes("plain")) return "Minimo";
           if (low.includes("classico") || low.includes("design-2") || low.includes("1941")) return "Classico";
           return i.name;
@@ -188,7 +189,7 @@ export default function ReservationForm({ onClose, appliedCoupon, onCouponChange
           ? i.customName.trim().length > 0
           : i.color.includes("•") && !i.color.endsWith("• Standard");
       const customText = hasCustom
-        ? i.color.replace(/^(Minimo|Classico)\s*•\s*/i, "").trim()
+        ? i.color.replace(/^(Minimo|Classico|Black '27)\s*•\s*/i, "").trim()
         : "No customization";
       return `${i.name} (${i.size} × ${i.qty}): ${hasCustom ? `Yes — ${customText}` : "No customization"}`;
     });

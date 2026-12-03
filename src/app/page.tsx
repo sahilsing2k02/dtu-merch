@@ -61,7 +61,7 @@ function StorePage() {
           </p>
         </div>
 
-        <div className="w-full">
+        <div className="w-full space-y-16">
           {HOODIE_DESIGNS.map((design) => (
             <div key={design.id} className="min-w-0">
               <HoodieShowcaseCard
@@ -72,7 +72,7 @@ function StorePage() {
           ))}
         </div>
 
-        <Script src="/js/dtu-hoodie.js?v=52" strategy="afterInteractive" />
+        <Script src="/js/dtu-hoodie.js?v=53" strategy="afterInteractive" />
       </section>
 
       {/* Heritage / About section */}

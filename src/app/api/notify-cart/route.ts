@@ -80,6 +80,15 @@ export async function POST(req: Request) {
         { status: 409 }
       );
     }
+    if (
+      fields.Event === "Campus Pick-up Reservation" &&
+      sheetPayloadFromNotifyFields(fields).hoodieType.toLowerCase() === "classico"
+    ) {
+      return NextResponse.json(
+        { success: false, outOfStock: true, error: "Cream Classico is currently out of stock." },
+        { status: 409 }
+      );
+    }
     if ("Coupon_ID" in fields) {
       fields.Coupon_ID = verifyAllowedCoupon(String(fields.Coupon_ID ?? ""));
     }

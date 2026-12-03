@@ -13,6 +13,12 @@ export async function POST(req: Request) {
       );
     }
     const payload = (await req.json()) as SheetReservationPayload;
+    if (String(payload.hoodieType || "").trim().toLowerCase() === "classico") {
+      return NextResponse.json(
+        { success: false, outOfStock: true, error: "Cream Classico is currently out of stock." },
+        { status: 409 }
+      );
+    }
     const outcome = await appendToGoogleSheet(payload);
     return NextResponse.json({
       success: true,

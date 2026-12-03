@@ -32,8 +32,9 @@ export function sheetPayloadFromNotifyFields(
   const low = `${jerseysByProduct} ${itemsOrdered}`.toLowerCase();
 
   const types: string[] = [];
+  if (low.includes("black") || low.includes("noir") || low.includes("27")) types.push("Classico Black");
   if (low.includes("minimo") || low.includes("plain")) types.push("Minimo");
-  if (low.includes("classico") || low.includes("design-2") || low.includes("1941")) types.push("Classico");
+  if ((low.includes("classico") && !low.includes("black")) || low.includes("design-2") || low.includes("1941")) types.push("Classico");
   const hoodieType = types.join(" + ") || "Hoodie";
 
   const hasCustomization =
