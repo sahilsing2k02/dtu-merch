@@ -1,24 +1,37 @@
 import { NextResponse } from "next/server";
 import { IS_STORE_OUT_OF_STOCK } from "@/data/products";
-import { appendToGoogleSheet, type SheetReservationPayload } from "@/utils/sheets";
+import {
+  appendToGoogleSheet,
+  type SheetReservationPayload,
+  type SheetWebhookPayload,
+} from "@/utils/sheets";
 
-export type { SheetReservationPayload };
+export type { SheetReservationPayload, SheetWebhookPayload };
 
 export async function POST(req: Request) {
   try {
-    if (IS_STORE_OUT_OF_STOCK) {
+    const payload = (await req.json()) as SheetWebhookPayload | SheetReservationPayload;
+
+    const isConsultation =
+      "sheetType" in payload && payload.sheetType === "consultation";
+
+    if (!isConsultation && IS_STORE_OUT_OF_STOCK) {
       return NextResponse.json(
         { success: false, outOfStock: true, error: "This product is currently out of stock." },
         { status: 409 }
       );
     }
-    const payload = (await req.json()) as SheetReservationPayload;
-    if (String(payload.hoodieType || "").trim().toLowerCase() === "classico") {
+
+    if (
+      "hoodieType" in payload &&
+      String(payload.hoodieType || "").trim().toLowerCase() === "classico"
+    ) {
       return NextResponse.json(
         { success: false, outOfStock: true, error: "Cream Classico is currently out of stock." },
         { status: 409 }
       );
     }
+
     const outcome = await appendToGoogleSheet(payload);
     return NextResponse.json({
       success: true,
@@ -31,10 +44,9 @@ export async function POST(req: Request) {
       {
         success: false,
         configured: true,
-        error: err instanceof Error ? err.message : "Failed to append reservation to Google Sheets",
+        error: err instanceof Error ? err.message : "Failed to append row to Google Sheets",
       },
       { status: 502 }
     );
   }
 }
-

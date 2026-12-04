@@ -14,23 +14,40 @@ export interface CartItem {
   qty: number;
 }
 
+export const MIN_HOODIE_UNIT_PRICE = 1049;
+export const CUSTOM_BACK_TEXT_EXTRA = 100;
+export const COUPON_REFERRAL_DISCOUNT = 50;
+
 export function getBulkDiscountPerUnit(totalItems: number): number {
   if (totalItems >= 5) return 150;
   if (totalItems >= 3) return 100;
   return 0;
 }
 
-export const COUPON_FLAT_DISCOUNT = 100;
+export function isReferralCouponEligible(totalItems: number): boolean {
+  return totalItems >= 1 && totalItems <= 2;
+}
 
 export function calculateCheckoutTotals(items: CartItem[], isCouponApplied: boolean) {
   const totalItems = items.reduce((s, i) => s + i.qty, 0);
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const minFloorTotal = totalItems * MIN_HOODIE_UNIT_PRICE;
+  const maxAllowedDiscount = Math.max(0, subtotal - minFloorTotal);
+
   const bulkPerUnit = getBulkDiscountPerUnit(totalItems);
-  const bulkDiscount = Math.min(subtotal, bulkPerUnit * totalItems);
-  const afterBulk = Math.max(0, subtotal - bulkDiscount);
+  const rawBulkDiscount = items.reduce((s, item) => {
+    const unitRoom = Math.max(0, item.price - MIN_HOODIE_UNIT_PRICE);
+    return s + Math.min(bulkPerUnit, unitRoom) * item.qty;
+  }, 0);
+  const bulkDiscount = Math.min(maxAllowedDiscount, rawBulkDiscount);
+
+  const referralEligible = isReferralCouponEligible(totalItems);
   const couponDiscount =
-    isCouponApplied && afterBulk > 0 ? Math.min(afterBulk, COUPON_FLAT_DISCOUNT) : 0;
-  const finalTotal = Math.max(0, afterBulk - couponDiscount);
+    isCouponApplied && referralEligible
+      ? Math.min(Math.max(0, maxAllowedDiscount - bulkDiscount), COUPON_REFERRAL_DISCOUNT)
+      : 0;
+
+  const finalTotal = Math.max(minFloorTotal, subtotal - bulkDiscount - couponDiscount);
   const advancePayable = Math.min(
     finalTotal,
     items.reduce((s, i) => s + getItemAdvancePerUnit(i) * i.qty, 0)
@@ -40,6 +57,7 @@ export function calculateCheckoutTotals(items: CartItem[], isCouponApplied: bool
     totalItems,
     subtotal,
     couponDiscount,
+    referralEligible,
     bulkPerUnit,
     bulkDiscount,
     finalTotal,
@@ -107,6 +125,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             const syncedAdvance = (designMatch?.baseAdvance ?? 899) + customBonus;
             return {
               ...item,
+              name: match.name,
               price: syncedPrice,
               discountPerUnit: match.discountPerUnit,
               advancePerUnit: syncedAdvance,

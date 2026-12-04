@@ -17,16 +17,16 @@ const cormorant = Cormorant_Garamond({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dtu-merch.vercel.app"),
-  title: "DTU Merch — Official Collegiate Hoodie",
+  title: "DTU Merch — Daylight & Official Collegiate Hoodie",
   description:
-    "400 GSM heavyweight off-white & oxblood varsity collegiate hoodie. Classico at ₹1,299 • Buy 3 save ₹100/hoodie, Buy 5 save ₹150/hoodie.",
+    "400 GSM heavyweight brushed fleece DTU hoodie. Daylight at ₹1,149 • Buy 3–4 save ₹100/hoodie, Buy 5+ save ₹150/hoodie (min ₹1,049).",
   openGraph: {
     type: "website",
     url: "https://dtu-merch.vercel.app/",
     siteName: "DTU Merch",
-    title: "DTU Merch — The DTU Heritage Hoodie",
+    title: "DTU Merch — Daylight Hoodie",
     description:
-      "400 GSM DTU Minimalist Collegiate Hoodie. Classico at ₹1,299. Buy 3 get ₹100/ea off • Buy 5 get ₹150/ea off.",
+      "400 GSM DTU Collegiate Hoodie. Daylight at ₹1,149. Buy 3–4 save ₹100/ea • Buy 5+ save ₹150/ea.",
     images: [
       {
         url: "/images/dtu-share-hoodie.jpg",
@@ -63,6 +63,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="scroll-smooth">
+      <head>
+        <link
+          rel="preload"
+          href="/models/hoodie-ts.bin"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body
         className={`${dmSans.variable} ${cormorant.variable} font-sans antialiased bg-[#FAF6EE] text-[#1E1614] selection:bg-[#781215] selection:text-[#FAF6EE]`}
       >

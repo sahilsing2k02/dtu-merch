@@ -5,8 +5,9 @@ import { IS_STORE_OUT_OF_STOCK } from "@/data/products";
 import { useOfferCountdown } from "@/utils/offer-timer";
 
 const OFFER_TIERS = [
-  { tag: "BUY 3", label: "Buy 3: ₹100 off/hoodie" },
-  { tag: "BUY 5", label: "Buy 5: ₹150 off/hoodie" },
+  { tag: "BUY 1–2", label: "CR Referral: ₹50 off" },
+  { tag: "BUY 3–4", label: "₹100 off/hoodie (₹1,049)" },
+  { tag: "BUY 5+", label: "₹150 off tier (Min ₹1,049)" },
 ] as const;
 
 export default function PromoBanner() {

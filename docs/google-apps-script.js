@@ -1,13 +1,28 @@
 /**
- * Google Apps Script for DTU Merch Reservations Sheet
- * Sheet URL: https://docs.google.com/spreadsheets/d/1QVuh69GuBCRsu_iYYmHqTrTqj1GhqavBiRUu6sWNk4M/edit?gid=0#gid=0
+ * Google Apps Script for DTU Merch — 2-Sheet Live Workbook (Consultations + Orders)
+ * Sheet URL: https://docs.google.com/spreadsheets/d/1QVuh69GuBCRsu_iYYmHqTrTqj1GhqavBiRUu6sWNk4M/edit
  *
- * Setup / Update:
+ * Setup / Update (Zero-Backend Direct Integration):
  * 1. Open the Google Sheet -> Extensions -> Apps Script.
  * 2. Replace Code.gs with this script and Save.
- * 3. To keep the same URL after editing: Deploy -> Manage deployments -> Edit (pencil) -> Version: New version -> Deploy.
- *    (First time only: Deploy -> New deployment -> Web app, Execute as: Me, Who has access: Anyone, and set GOOGLE_SHEETS_WEBHOOK_URL.)
+ * 3. Deploy -> Manage deployments -> Edit (pencil) -> Version: New version -> Deploy
+ *    (First time: Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone).
+ * 4. Copy the Web App URL (https://script.google.com/macros/s/.../exec) into:
+ *    NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL in .env.local (and Vercel env vars).
  */
+
+function getOrCreateTab(ss, tabName, headers) {
+  var sheet = ss.getSheetByName(tabName);
+  if (!sheet) {
+    sheet = ss.insertSheet(tabName);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold").setBackground("#F3ECE0");
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -15,76 +30,75 @@ function doPost(e) {
 
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheets()[0]; // gid=0 first sheet
-    var data = JSON.parse(e.postData.contents);
+    var data = JSON.parse(e.postData.contents || "{}");
+    var sheetType = String(data.sheetType || "order").toLowerCase();
 
-    // Ensure extra helper column headers (K2:O2) exist without touching A2:J2
-    var extraHeaders = [
-      "Reservation ID",
-      "Order Summary",
-      "Roll No & Branch",
-      "UPI App & Payer",
-      "Timestamp (IST)"
+    if (sheetType === "consultation") {
+      // Sheet 1: Consultations (Popup callback leads + running total count)
+      var consultHeaders = [
+        "S.N.",
+        "Name",
+        "Phone Number",
+        "Source",
+        "Timestamp (IST)",
+        "Total Consultations"
+      ];
+      var cSheet = getOrCreateTab(ss, "Consultations", consultHeaders);
+      var cNextRow = Math.max(cSheet.getLastRow(), 1) + 1;
+      var sn = cNextRow - 1;
+
+      cSheet.getRange(cNextRow, 1, 1, 5).setValues([[
+        sn,
+        data.name || "Website Visitor",
+        "'" + String(data.phone || ""),
+        data.source || "10s Product Details Popup",
+        data.timestampIst || ""
+      ]]);
+
+      // Keep running count visible on Row 2, Col F (COUNTA of phone numbers)
+      cSheet.getRange(2, 6).setFormula("=COUNTA(C2:C)");
+
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: true, tab: "Consultations", row: cNextRow, totalCount: sn }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // Sheet 2: Orders (Directly from Cart / Buy Hoodie)
+    var orderHeaders = [
+      "S.N.",
+      "Order ID",
+      "Customer Name",
+      "Phone Number",
+      "Hoodie & Size Details",
+      "Total Quantity",
+      "Backside Custom Text?",
+      "Custom Print Text",
+      "Coupon / Discounts Applied",
+      "Final Total (INR)",
+      "Timestamp (IST)",
+      "Status"
     ];
-    for (var i = 0; i < extraHeaders.length; i++) {
-      var headerCell = sheet.getRange(2, 11 + i);
-      if (!headerCell.getValue()) {
-        headerCell.setValue(extraHeaders[i]);
-      }
-    }
+    var oSheet = getOrCreateTab(ss, "Orders", orderHeaders);
+    var oNextRow = Math.max(oSheet.getLastRow(), 1) + 1;
+    var oSn = oNextRow - 1;
 
-    // Find the first row >= 3 where Column B (Name of Customer) is empty
-    // so pre-numbered S.N. rows (1, 2, 3...) are filled in cleanly without gaps.
-    var lastRow = Math.max(sheet.getLastRow(), 2);
-    var targetRow = lastRow + 1;
-    if (lastRow >= 3) {
-      var names = sheet.getRange(3, 2, lastRow - 2, 1).getValues();
-      for (var r = 0; r < names.length; r++) {
-        if (!String(names[r][0] || "").trim()) {
-          targetRow = r + 3;
-          break;
-        }
-      }
-    }
-
-    // Fill S.N. in Column A only if blank
-    var snCell = sheet.getRange(targetRow, 1);
-    if (!String(snCell.getValue() || "").trim()) {
-      snCell.setValue(targetRow - 2);
-    }
-
-    // Columns B..H: Name, whatsapp number, advance, UTR, Type, Customization details, balance amount
-    // (Leaves Columns I & J: advance payment status, balance payment status blank for manual fill)
-    sheet.getRange(targetRow, 2, 1, 7).setValues([[
+    oSheet.getRange(oNextRow, 1, 1, 12).setValues([[
+      oSn,
+      data.orderId || data.reservationId || "",
       data.customerName || "",
-      "'" + String(data.whatsappNumber || ""),
-      Number(data.advanceAmount || 0),
-      "'" + String(data.utr || ""),
-      data.hoodieType || "",
-      data.customizationDetails || "",
-      Number(data.balanceAmount || 0)
+      "'" + String(data.phone || data.whatsappNumber || ""),
+      data.itemsSummary || data.orderSummary || "",
+      Number(data.totalQty || 1),
+      data.hasCustomText ? "Yes" : "No",
+      data.hasCustomText ? String(data.customText || "") : "-",
+      data.discountSummary || data.couponCode || "None",
+      Number(data.totalAmount || 0),
+      data.timestampIst || "",
+      "Pending Call"
     ]]);
-
-    // Columns K..O: Reservation ID, Order Summary, Roll No & Branch, UPI App & Payer, Timestamp (IST)
-    sheet.getRange(targetRow, 11, 1, 5).setValues([[
-      data.reservationId || "",
-      data.orderSummary || "",
-      data.rollNoAndBranch || "",
-      data.upiAppAndPayer || "",
-      data.timestampIst || ""
-    ]]);
-
-    // Column Q (17): Coupon Code only (leave Col P Call Status untouched)
-    var couponHeader = sheet.getRange(2, 17);
-    if (!couponHeader.getValue()) {
-      couponHeader.setValue("Coupon Code");
-    }
-    var rawCoupon = String(data.couponCode || "").trim();
-    var cleanCoupon = /^2[A-Z0-9]{3}A[A-Z0-9]$/.test(rawCoupon) ? rawCoupon : "";
-    sheet.getRange(targetRow, 17).setValue(cleanCoupon);
 
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, row: targetRow }))
+      .createTextOutput(JSON.stringify({ ok: true, tab: "Orders", row: oNextRow }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService
@@ -94,4 +108,3 @@ function doPost(e) {
     lock.releaseLock();
   }
 }
-

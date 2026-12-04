@@ -1,5 +1,31 @@
 import { verifyAllowedCoupon } from "./coupon-server";
 
+export interface SheetOrderPayload {
+  sheetType: "order";
+  orderId: string;
+  customerName: string;
+  phone: string;
+  itemsSummary: string;
+  totalQty: number;
+  hasCustomText: boolean;
+  customText: string;
+  discountSummary: string;
+  couponCode?: string;
+  totalAmount: number;
+  timestampIst: string;
+}
+
+export interface SheetConsultationPayload {
+  sheetType: "consultation";
+  name: string;
+  phone: string;
+  source: string;
+  timestampIst: string;
+}
+
+export type SheetWebhookPayload = SheetOrderPayload | SheetConsultationPayload;
+
+// Legacy compatibility interface for /api/notify-cart
 export interface SheetReservationPayload {
   reservationId: string;
   customerName: string;
@@ -19,6 +45,10 @@ export interface SheetReservationPayload {
   couponCode?: string;
 }
 
+const PUBLIC_SHEETS_WEBHOOK_URL = (
+  process.env.NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL || ""
+).trim();
+
 function parseRupeeAmount(val: unknown): number {
   const digits = String(val ?? "").replace(/[^\d]/g, "");
   return digits ? Number(digits) : 0;
@@ -32,20 +62,17 @@ export function sheetPayloadFromNotifyFields(
   const low = `${jerseysByProduct} ${itemsOrdered}`.toLowerCase();
 
   const types: string[] = [];
-  if (low.includes("black") || low.includes("noir") || low.includes("27")) types.push("Classico Black");
+  if (low.includes("daylight") || low.includes("black") || low.includes("noir") || low.includes("27")) {
+    types.push("Daylight");
+  }
   if (low.includes("minimo") || low.includes("plain")) types.push("Minimo");
-  if ((low.includes("classico") && !low.includes("black")) || low.includes("design-2") || low.includes("1941")) types.push("Classico");
-  const hoodieType = types.join(" + ") || "Hoodie";
+  if ((low.includes("classico") && !low.includes("black")) || low.includes("design-2") || low.includes("1941")) {
+    types.push("Classico");
+  }
+  const hoodieType = types.join(" + ") || "Daylight";
 
   const hasCustomization =
     itemsOrdered.includes("•") && !itemsOrdered.split("|").every((p) => p.includes("• Standard"));
-
-  const payer = String(fields.Payer_Name_Or_UPI_ID || "").trim();
-  const paymentApp = String(fields.Payment_App || "").trim();
-  const upiAppAndPayer =
-    payer && payer.toLowerCase() !== "not specified"
-      ? `${paymentApp} (${payer})`
-      : paymentApp;
 
   const totalQty = String(fields.Total_Hoodies_Jerseys || "").trim();
   const totalAmountStr = String(fields.Total_Amount || "").trim();
@@ -54,15 +81,15 @@ export function sheetPayloadFromNotifyFields(
     reservationId: String(fields.Reservation_ID || ""),
     customerName: String(fields.Student_Name || ""),
     whatsappNumber: String(fields.WhatsApp_Phone || "").replace(/^\+?91\s*/, "").trim(),
-    advanceAmount: parseRupeeAmount(fields.Advance_Paid_Now),
-    utr: String(fields.UPI_Transaction_ID_UTR || ""),
+    advanceAmount: 0,
+    utr: "",
     hoodieType,
     hasCustomization,
     customizationDetails: itemsOrdered || "No customization",
-    balanceAmount: parseRupeeAmount(fields.Balance_On_Collection),
+    balanceAmount: parseRupeeAmount(fields.Total_Amount),
     orderSummary: `${totalQty || "1"} total (${jerseysByProduct || hoodieType}) • ${totalAmountStr}`,
     rollNoAndBranch: `${String(fields.DTU_Roll_Number || "")} • ${String(fields.Branch_and_Year || "")}`,
-    upiAppAndPayer,
+    upiAppAndPayer: "",
     totalAmount: parseRupeeAmount(fields.Total_Amount),
     pickupPoint: String(fields.Pickup_Point || ""),
     timestampIst: String(fields["Timestamp (IST)"] || ""),
@@ -70,22 +97,121 @@ export function sheetPayloadFromNotifyFields(
   };
 }
 
-export async function appendToGoogleSheet(payload: SheetReservationPayload) {
-  const webhookUrl = (process.env.GOOGLE_SHEETS_WEBHOOK_URL || "").trim();
+/**
+ * Direct zero-backend client POST to Google Apps Script Web App.
+ * Uses text/plain to avoid CORS preflight so no Next.js API server is required.
+ */
+async function postDirectToAppsScript(payload: SheetWebhookPayload): Promise<{
+  ok: boolean;
+  configured: boolean;
+}> {
+  if (!PUBLIC_SHEETS_WEBHOOK_URL) {
+    return { ok: true, configured: false };
+  }
+
+  try {
+    const res = await fetch(PUBLIC_SHEETS_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow",
+    });
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const text = await res.text();
+    const json = JSON.parse(text) as { ok?: boolean; error?: string };
+    if (!json?.ok) {
+      throw new Error(json?.error || "Apps Script returned ok: false");
+    }
+    return { ok: true, configured: true };
+  } catch (err) {
+    console.warn("[Sheets Direct] Post error:", err);
+    return { ok: false, configured: true };
+  }
+}
+
+export async function submitConsultationToSheet(data: {
+  name: string;
+  phone: string;
+  source?: string;
+  timestampIst: string;
+}): Promise<{ ok: boolean; configured: boolean }> {
+  const payload: SheetConsultationPayload = {
+    sheetType: "consultation",
+    name: data.name,
+    phone: data.phone,
+    source: data.source || "10s Product Details Popup",
+    timestampIst: data.timestampIst,
+  };
+
+  if (PUBLIC_SHEETS_WEBHOOK_URL) {
+    return postDirectToAppsScript(payload);
+  }
+
+  try {
+    const res = await fetch("/api/sheets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => null);
+    return {
+      ok: Boolean(res.ok && json?.success),
+      configured: Boolean(json?.configured),
+    };
+  } catch {
+    return { ok: false, configured: false };
+  }
+}
+
+export async function submitOrderToSheet(data: Omit<SheetOrderPayload, "sheetType">): Promise<{
+  ok: boolean;
+  configured: boolean;
+}> {
+  const payload: SheetOrderPayload = {
+    sheetType: "order",
+    ...data,
+  };
+
+  if (PUBLIC_SHEETS_WEBHOOK_URL) {
+    return postDirectToAppsScript(payload);
+  }
+
+  try {
+    const res = await fetch("/api/sheets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => null);
+    return {
+      ok: Boolean(res.ok && json?.success),
+      configured: Boolean(json?.configured),
+    };
+  } catch {
+    return { ok: false, configured: false };
+  }
+}
+
+export async function appendToGoogleSheet(
+  payload: SheetReservationPayload | SheetWebhookPayload
+) {
+  const webhookUrl = (
+    process.env.GOOGLE_SHEETS_WEBHOOK_URL ||
+    process.env.NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL ||
+    ""
+  ).trim();
   if (!webhookUrl) {
     console.warn("[Sheets] GOOGLE_SHEETS_WEBHOOK_URL is not configured; skipping sheet append.");
     return { ok: true as const, configured: false as const };
   }
 
-  const safePayload: SheetReservationPayload = {
-    ...payload,
-    couponCode: verifyAllowedCoupon(payload.couponCode),
-  };
-
   const res = await fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(safePayload),
+    body: JSON.stringify(payload),
     redirect: "follow",
   });
 

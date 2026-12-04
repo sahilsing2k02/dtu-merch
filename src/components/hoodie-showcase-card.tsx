@@ -356,7 +356,7 @@ export default function HoodieShowcaseCard({
         style.textContent =
           SHADOW_CARD_CSS +
           (design.colourwayKey === "noir"
-            ? `\n.put-name-card input#nm:not(:placeholder-shown) { font-family: 'Varsity27 DTU', 'Graduate DTU', var(--sans) !important; text-transform: uppercase !important; letter-spacing: 0.06em !important; color: #8D1B1A !important; font-weight: 700 !important; font-size: 1.15rem !important; }`
+            ? `\n.put-name-card input#nm:not(:placeholder-shown) { font-family: 'Varsity27 DTU', 'Graduate DTU', var(--sans) !important; text-transform: uppercase !important; letter-spacing: 0.06em !important; color: #1E1614 !important; font-weight: 700 !important; font-size: 1.15rem !important; }`
             : "");
         root.appendChild(style);
       }

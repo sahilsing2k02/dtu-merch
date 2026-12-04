@@ -65,14 +65,14 @@ export const PICKUP_POINTS = [
 export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
   {
     id: "classico-black-27",
-    editionNumber: "Black '27",
-    editionTag: "Class of '27 • Jet Black Edition",
-    title: "Classico Black",
+    editionNumber: "Daylight '27",
+    editionTag: "Daylight • Jet Black Edition",
+    title: "Daylight",
     subtitle:
       "Jet-black 400 GSM fleece with arched DTU Delhi front print & Class of '27 back spine print.",
     colourwayKey: "noir",
     mrp: 1500,
-    salePrice: 1299,
+    salePrice: 1149,
     baseAdvance: 899,
     discountPerUnit: 0,
     inStock: true,
@@ -80,25 +80,25 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
     gallery: [
       {
         src: "/images/classico-black-front.jpg",
-        alt: "Black Classico front DTU Delhi arched print and black hood drawstrings close-up",
+        alt: "Daylight front DTU Delhi arched print and black hood drawstrings close-up",
         label: "Front & Cords",
       },
       {
         src: "/images/classico-black-back.jpg",
-        alt: "Black Classico back Class of 27 vertical spine print close-up",
+        alt: "Daylight back Class of 27 vertical spine print close-up",
         label: "Back Spine",
       },
       {
         src: "/images/classico-black-fleece.jpg",
-        alt: "Black Classico 400 GSM heavy brushed cotton fleece and ribbed cuff stitching close-up",
+        alt: "Daylight 400 GSM heavy brushed cotton fleece and ribbed cuff stitching close-up",
         label: "400 GSM Fleece",
       },
     ],
     highlights: [
       { label: "400 GSM Fleece", detail: "Jet-black combed cotton" },
-      { label: "Class of '27 Spine", detail: "Bold varsity 27 & name font" },
-      { label: "Crimson & Cream", detail: "Outlined high-density prints" },
-      { label: "Custom Name Print", detail: "Same bold 27 outlined font" },
+      { label: "Class of '27 Spine", detail: "Cream CLASS OF & crimson 27" },
+      { label: "₹1,149 • Min ₹1,049", detail: "Bundle & CR referral savings" },
+      { label: "Custom Name Print", detail: "Matching cream varsity font" },
     ],
   },
   {
@@ -194,18 +194,18 @@ export const COMPARISON_CHECKLIST: ComparisonRow[] = [
 export const products: HoodieProduct[] = [
   {
     id: "classico-black-27",
-    name: "Classico Black",
+    name: "Daylight",
     subtitle:
       "Jet-black 400 GSM fleece with arched DTU Delhi front print & Class of '27 back spine print",
-    price: 1299,
+    price: 1149,
     originalPrice: 1500,
     discountPerUnit: 0,
     inStock: true,
-    specs: ["400 GSM FLEECE", "CLASS OF '27 SPINE", "BOLD OUTLINED NAME"],
+    specs: ["400 GSM FLEECE", "CLASS OF '27 SPINE", "CREAM VARSITY NAME"],
     image: "/images/classico-black-front.jpg",
     colors: [
       {
-        name: "Jet Black • Classico '27",
+        name: "Jet Black • Daylight",
         hex: "#1A1A1D",
         stripeHex: "#8D1D1A",
         frontGradient: "from-[#1E1E22] via-[#161618] to-[#0E0E10]",
@@ -214,7 +214,7 @@ export const products: HoodieProduct[] = [
       },
     ],
     sizes: ["XS", "S", "M", "L", "XL", "XXL"],
-    badge: "BLACK '27",
+    badge: "DAYLIGHT '27",
     frontText: ["DTU", "DELHI", "EST. 1941"],
     backText: ["CLASS OF", "27"],
     backSubtext: "Delhi Technological University",

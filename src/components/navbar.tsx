@@ -48,13 +48,13 @@ export default function Navbar({ onCartOpen, onSizeGuideOpen }: NavbarProps) {
                   Group Deal
                 </span>
                 <span>
-                  <strong className="font-bold">Buy 3:</strong>{" "}
+                  <strong className="font-bold">Buy 3–4:</strong>{" "}
                   <strong className="text-[#F6D78E] font-extrabold">₹100 OFF</strong>/hoodie
                 </span>
                 <span className="text-[#FAF6EE]/40">•</span>
                 <span>
-                  <strong className="font-bold">Buy 5:</strong>{" "}
-                  <strong className="text-[#F6D78E] font-extrabold">₹150 OFF</strong>/hoodie
+                  <strong className="font-bold">Buy 5+:</strong>{" "}
+                  <strong className="text-[#F6D78E] font-extrabold">₹150 OFF</strong>
                 </span>
               </a>
             )}
@@ -116,13 +116,13 @@ export default function Navbar({ onCartOpen, onSizeGuideOpen }: NavbarProps) {
             Offer
           </span>
           <span>
-            <strong className="font-bold">Buy 3:</strong>{" "}
+            <strong className="font-bold">Buy 3–4:</strong>{" "}
             <strong className="text-[#F6D78E] font-extrabold">₹100 OFF</strong>/hoodie
           </span>
           <span className="text-[#FAF6EE]/40">•</span>
           <span>
-            <strong className="font-bold">Buy 5:</strong>{" "}
-            <strong className="text-[#F6D78E] font-extrabold">₹150 OFF</strong>/hoodie
+            <strong className="font-bold">Buy 5+:</strong>{" "}
+            <strong className="text-[#F6D78E] font-extrabold">₹150 OFF</strong>
           </span>
         </a>
       )}
