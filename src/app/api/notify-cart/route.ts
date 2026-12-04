@@ -3,7 +3,11 @@ import { Resend } from "resend";
 import nodemailer from "nodemailer";
 import { IS_STORE_OUT_OF_STOCK } from "@/data/products";
 import { verifyAllowedCoupon } from "@/utils/coupon-server";
-import { appendToGoogleSheet, sheetPayloadFromNotifyFields } from "@/utils/sheets";
+import {
+  appendToGoogleSheet,
+  sheetPayloadFromBuyOrderFields,
+  sheetPayloadFromNotifyFields,
+} from "@/utils/sheets";
 
 const TARGET_EMAIL = "merchdtudce@gmail.com";
 
@@ -122,7 +126,10 @@ export async function POST(req: Request) {
 
     if (!data._skipSheets) {
       try {
-        if (fields.Event === "Campus Pick-up Reservation") {
+        if (fields.Event === "Buy Hoodie Order Submitted") {
+          const sheetRes = await appendToGoogleSheet(sheetPayloadFromBuyOrderFields(fields));
+          sheetsSynced = sheetRes.configured;
+        } else if (fields.Event === "Campus Pick-up Reservation") {
           const sheetRes = await appendToGoogleSheet(sheetPayloadFromNotifyFields(fields));
           sheetsSynced = sheetRes.configured;
         } else if (fields.Event === "Consultation Call Request (10s Popup)") {

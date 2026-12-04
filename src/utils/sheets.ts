@@ -13,6 +13,18 @@ export interface SheetOrderPayload {
   couponCode?: string;
   totalAmount: number;
   timestampIst: string;
+  // Legacy columns expected by the bound 1QVuh69... Reservations Google Apps Script
+  reservationId?: string;
+  whatsappNumber?: string;
+  advanceAmount?: number;
+  utr?: string;
+  hoodieType?: string;
+  hasCustomization?: boolean;
+  customizationDetails?: string;
+  balanceAmount?: number;
+  orderSummary?: string;
+  rollNoAndBranch?: string;
+  upiAppAndPayer?: string;
 }
 
 export interface SheetConsultationPayload {
@@ -166,14 +178,75 @@ export async function submitConsultationToSheet(data: {
   }
 }
 
+/** Populates both new (Orders tab) and legacy (1QVuh69... A..O) column keys in one place. */
+export function buildCompleteOrderPayload(
+  data: Omit<SheetOrderPayload, "sheetType">
+): SheetOrderPayload {
+  const customTextClean = (data.customText || "").trim();
+  const discountClean = (data.discountSummary || "").trim() || "None";
+  const couponClean = (data.couponCode || "").trim();
+  const formattedTotal = `₹${Number(data.totalAmount || 0).toLocaleString("en-IN")}`;
+  const summaryParts = [
+    `${Number(data.totalQty || 1)} total (${data.itemsSummary})`,
+    formattedTotal,
+  ];
+  if (discountClean && discountClean !== "None") {
+    summaryParts.push(discountClean);
+  }
+
+  return {
+    sheetType: "order",
+    ...data,
+    reservationId: data.reservationId || data.orderId,
+    whatsappNumber: data.whatsappNumber || data.phone,
+    advanceAmount: data.advanceAmount ?? 0,
+    utr: data.utr ?? "",
+    hoodieType: data.hoodieType || data.itemsSummary || "Daylight",
+    hasCustomization: data.hasCustomization ?? data.hasCustomText,
+    customizationDetails:
+      data.customizationDetails ||
+      (data.hasCustomText && customTextClean ? customTextClean : "No customization"),
+    balanceAmount: data.balanceAmount ?? data.totalAmount,
+    orderSummary: data.orderSummary || summaryParts.join(" • "),
+    rollNoAndBranch:
+      data.rollNoAndBranch ||
+      (couponClean
+        ? `CR Code: ${couponClean}`
+        : discountClean !== "None"
+        ? discountClean
+        : "Direct Cart Checkout"),
+    upiAppAndPayer: data.upiAppAndPayer || "Pay on Delivery",
+  };
+}
+
+export function sheetPayloadFromBuyOrderFields(
+  fields: Record<string, unknown>
+): SheetOrderPayload {
+  const customText = String(fields.Backside_Custom_Text || "").trim();
+  const hasCustomText = Boolean(customText && customText !== "No" && customText !== "No customization");
+  const discountSummary = String(fields.Discount_Applied || "None").trim();
+  const crMatch = discountSummary.match(/\b(2[A-Z0-9]{3}A[A-Z0-9])\b/);
+
+  return buildCompleteOrderPayload({
+    orderId: String(fields.Order_ID || ""),
+    customerName: String(fields.Customer_Name || ""),
+    phone: String(fields.Phone_Number || "").replace(/^\+?91\s*/, "").trim(),
+    itemsSummary: String(fields.Items_Ordered || "Daylight"),
+    totalQty: Number(fields.Total_Quantity || 1),
+    hasCustomText,
+    customText: hasCustomText ? customText : "",
+    discountSummary,
+    couponCode: crMatch ? crMatch[1] : "",
+    totalAmount: parseRupeeAmount(fields.Final_Total),
+    timestampIst: String(fields["Timestamp (IST)"] || ""),
+  });
+}
+
 export async function submitOrderToSheet(data: Omit<SheetOrderPayload, "sheetType">): Promise<{
   ok: boolean;
   configured: boolean;
 }> {
-  const payload: SheetOrderPayload = {
-    sheetType: "order",
-    ...data,
-  };
+  const payload = buildCompleteOrderPayload(data);
 
   if (PUBLIC_SHEETS_WEBHOOK_URL) {
     return postDirectToAppsScript(payload);
@@ -198,7 +271,9 @@ export async function submitOrderToSheet(data: Omit<SheetOrderPayload, "sheetTyp
 export async function appendToGoogleSheet(
   payload: SheetReservationPayload | SheetWebhookPayload
 ) {
+  const isConsultation = "sheetType" in payload && payload.sheetType === "consultation";
   const webhookUrl = (
+    (isConsultation ? process.env.GOOGLE_CONSULTATION_SHEETS_WEBHOOK_URL : "") ||
     process.env.GOOGLE_SHEETS_WEBHOOK_URL ||
     process.env.NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL ||
     ""
@@ -208,10 +283,15 @@ export async function appendToGoogleSheet(
     return { ok: true as const, configured: false as const };
   }
 
+  const normalizedPayload =
+    "sheetType" in payload && payload.sheetType === "order"
+      ? buildCompleteOrderPayload(payload)
+      : payload;
+
   const res = await fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizedPayload),
     redirect: "follow",
   });
 

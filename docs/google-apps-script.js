@@ -1,23 +1,24 @@
 /**
  * Google Apps Script for DTU Merch — 2-Sheet Live Workbook (Consultations + Orders)
- * Sheet URL: https://docs.google.com/spreadsheets/d/1zwGQNOORUh4UV1SUN2V2oalitla5ynJOIscYFkSRAYk/edit?usp=sharing
+ * Orders Sheet: https://docs.google.com/spreadsheets/d/1QVuh69GuBCRsu_iYYmHqTrTqj1GhqavBiRUu6sWNk4M/edit?gid=0#gid=0
+ * Consultations Sheet: https://docs.google.com/spreadsheets/d/1zwGQNOORUh4UV1SUN2V2oalitla5ynJOIscYFkSRAYk/edit?usp=sharing
  *
  * Setup / Update:
- * 1. Open https://docs.google.com/spreadsheets/d/1zwGQNOORUh4UV1SUN2V2oalitla5ynJOIscYFkSRAYk/edit?usp=sharing
- * 2. Extensions -> Apps Script -> replace Code.gs with this script and Save.
- * 3. Deploy -> New deployment (or Manage deployments -> Edit -> New version) -> Web app
+ * 1. Open the target sheet -> Extensions -> Apps Script -> replace Code.gs with this script and Save.
+ * 2. Deploy -> New deployment (or Manage deployments -> Edit -> New version) -> Web app
  *    - Execute as: Me
  *    - Who has access: Anyone
- * 4. Copy the Web App URL (https://script.google.com/macros/s/.../exec) into:
- *    GOOGLE_SHEETS_WEBHOOK_URL (and optionally NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL)
- *    in .env.local and Vercel Project Settings -> Environment Variables.
+ * 3. Set GOOGLE_SHEETS_WEBHOOK_URL (Orders) and optionally GOOGLE_CONSULTATION_SHEETS_WEBHOOK_URL
+ *    (Consultations) in Vercel Project Settings -> Environment Variables.
  */
 
-var TARGET_SPREADSHEET_ID = "1zwGQNOORUh4UV1SUN2V2oalitla5ynJOIscYFkSRAYk";
+var ORDERS_SPREADSHEET_ID = "1QVuh69GuBCRsu_iYYmHqTrTqj1GhqavBiRUu6sWNk4M";
+var CONSULTATIONS_SPREADSHEET_ID = "1zwGQNOORUh4UV1SUN2V2oalitla5ynJOIscYFkSRAYk";
 
-function getTargetSpreadsheet() {
+function getTargetSpreadsheet(sheetType) {
+  var id = sheetType === "consultation" ? CONSULTATIONS_SPREADSHEET_ID : ORDERS_SPREADSHEET_ID;
   try {
-    return SpreadsheetApp.openById(TARGET_SPREADSHEET_ID);
+    return SpreadsheetApp.openById(id);
   } catch (_) {
     return SpreadsheetApp.getActiveSpreadsheet();
   }
@@ -47,9 +48,9 @@ function doPost(e) {
   lock.waitLock(10000);
 
   try {
-    var ss = getTargetSpreadsheet();
     var data = JSON.parse(e.postData.contents || "{}");
     var sheetType = String(data.sheetType || "order").toLowerCase();
+    var ss = getTargetSpreadsheet(sheetType);
 
     if (sheetType === "consultation") {
       // Sheet 1: Consultations (Popup callback leads + running total count)

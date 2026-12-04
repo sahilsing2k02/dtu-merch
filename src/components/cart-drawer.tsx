@@ -254,7 +254,7 @@ export default function CartDrawer({ open, onClose }: Props) {
       timestampIst,
     });
 
-    void sendEmailNotification({
+    const emailOk = await sendEmailNotification({
       subject: `🛍️ New Hoodie Order ${orderId} — ${cleanName} (₹${submitTotals.finalTotal.toLocaleString("en-IN")})`,
       skipSheets: sheetRes.ok,
       data: {
@@ -271,6 +271,10 @@ export default function CartDrawer({ open, onClose }: Props) {
     });
 
     setSubmitting(false);
+    if (sheetRes.configured && !sheetRes.ok && !emailOk) {
+      setFormError("Could not submit your order right now. Please try again.");
+      return;
+    }
     setConfirmedOrder({
       orderId,
       name: cleanName,
