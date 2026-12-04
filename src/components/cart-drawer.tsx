@@ -34,9 +34,28 @@ interface ConfirmedOrder {
   itemsSummary: string;
   totalQty: number;
   hasCustomText: boolean;
-  customText: string;
+  customTextSummary: string;
   discountSummary: string;
   finalTotal: number;
+}
+
+interface UnitSlot {
+  slotKey: string;
+  ordinalLabel: string;
+  item: CartItem;
+  baseUnitPrice: number;
+  wantsCustom: boolean;
+  customText: string;
+}
+
+function ordinalLabel(n: number): string {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th Hoodie`;
+  const mod10 = n % 10;
+  if (mod10 === 1) return `${n}st Hoodie`;
+  if (mod10 === 2) return `${n}nd Hoodie`;
+  if (mod10 === 3) return `${n}rd Hoodie`;
+  return `${n}th Hoodie`;
 }
 
 function createOrderId(): string {
@@ -51,8 +70,8 @@ export default function CartDrawer({ open, onClose }: Props) {
 
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
-  const [wantsBackTextChoice, setWantsBackTextChoice] = useState<"no" | "yes" | null>(null);
-  const [backTextInput, setBackTextInput] = useState<string | null>(null);
+  const [slotChoices, setSlotChoices] = useState<Record<string, "no" | "yes">>({});
+  const [slotTexts, setSlotTexts] = useState<Record<string, string>>({});
 
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
@@ -65,23 +84,40 @@ export default function CartDrawer({ open, onClose }: Props) {
 
   if (!open) return null;
 
-  const prefilledBackText =
-    items.find((i) => i.customName && i.customName.trim().length > 0)?.customName || "";
-  const wantsBackText = wantsBackTextChoice ?? (prefilledBackText ? "yes" : "no");
-  const backText = backTextInput ?? prefilledBackText;
   const effectiveCoupon = totalItems <= 2 ? appliedCoupon : "";
 
-  const isCustomYes = wantsBackText === "yes";
-  const effectiveItems: CartItem[] = items.map((item) => {
+  // Expand cart items into individual hoodie slots (1st Hoodie, 2nd Hoodie, 3rd Hoodie, ...)
+  const unitSlots: UnitSlot[] = [];
+  let runningIdx = 1;
+  for (const item of items) {
     const catalogMatch =
-      products.find((p) => p.id === item.productId || p.name.toLowerCase() === item.name.toLowerCase()) ||
-      products[0];
+      products.find(
+        (p) => p.id === item.productId || p.name.toLowerCase() === item.name.toLowerCase()
+      ) || products[0];
     const baseUnitPrice = catalogMatch?.price ?? 1149;
-    return {
-      ...item,
-      price: baseUnitPrice + (isCustomYes ? CUSTOM_BACK_TEXT_EXTRA : 0),
-    };
-  });
+    const prefilled = item.customName?.trim() || "";
+
+    for (let u = 0; u < item.qty; u++) {
+      const slotKey = `${item.productId}-${item.color}-${item.size}#${u}`;
+      const choice = slotChoices[slotKey] ?? (prefilled ? "yes" : "no");
+      const textVal = slotTexts[slotKey] ?? prefilled;
+      unitSlots.push({
+        slotKey,
+        ordinalLabel: ordinalLabel(runningIdx++),
+        item,
+        baseUnitPrice,
+        wantsCustom: choice === "yes",
+        customText: textVal,
+      });
+    }
+  }
+
+  // Per-unit CartItem array for exact checkout totals & ₹1,049 floor enforcement
+  const perUnitCartItems: CartItem[] = unitSlots.map((slot) => ({
+    ...slot.item,
+    qty: 1,
+    price: slot.baseUnitPrice + (slot.wantsCustom ? CUSTOM_BACK_TEXT_EXTRA : 0),
+  }));
 
   const {
     subtotal: computedSubtotal,
@@ -90,7 +126,9 @@ export default function CartDrawer({ open, onClose }: Props) {
     bulkPerUnit,
     bulkDiscount,
     finalTotal: finalPrice,
-  } = calculateCheckoutTotals(effectiveItems, Boolean(effectiveCoupon));
+  } = calculateCheckoutTotals(perUnitCartItems, Boolean(effectiveCoupon));
+
+  const customCount = unitSlots.filter((s) => s.wantsCustom).length;
 
   const handlePhoneChange = (raw: string) => {
     let digits = raw.replace(/\D/g, "");
@@ -116,7 +154,7 @@ export default function CartDrawer({ open, onClose }: Props) {
       }
       setCouponInput(res.code);
       setAppliedCoupon(res.code);
-      setCouponFeedback({ ok: true, text: `✓ Referral ${res.code} applied (-₹50 off)` });
+      setCouponFeedback({ ok: true, text: `✓ CR code ${res.code} applied (-₹50 off)` });
     } finally {
       setCheckingCoupon(false);
     }
@@ -139,13 +177,18 @@ export default function CartDrawer({ open, onClose }: Props) {
       return;
     }
 
-    const cleanBackText = backText.trim().toUpperCase();
-    if (isCustomYes && !cleanBackText) {
-      setFormError('Please enter the text you want printed on the backside, or choose "No".');
-      return;
+    for (const slot of unitSlots) {
+      if (slot.wantsCustom && !slot.customText.trim()) {
+        setFormError(
+          totalItems === 1
+            ? 'Please enter the text you want printed on the backside, or choose "No".'
+            : `Please enter the backside text for ${slot.ordinalLabel} (${slot.item.size}), or choose "No".`
+        );
+        return;
+      }
     }
 
-    // Re-check referral coupon if user typed one without clicking Apply
+    // Re-check CR code if user typed one without clicking Apply
     let finalCoupon = effectiveCoupon;
     if (!finalCoupon && couponInput.trim() && referralEligible && normalizeCouponCode(couponInput)) {
       const res = await verifyCouponWithServer(couponInput, totalItems);
@@ -153,13 +196,13 @@ export default function CartDrawer({ open, onClose }: Props) {
         finalCoupon = res.code;
         setAppliedCoupon(res.code);
       } else {
-        setFormError(res.error || "Invalid referral coupon code.");
+        setFormError(res.error || "Invalid CR code.");
         return;
       }
     }
     if (!referralEligible) finalCoupon = "";
 
-    const submitTotals = calculateCheckoutTotals(effectiveItems, Boolean(finalCoupon));
+    const submitTotals = calculateCheckoutTotals(perUnitCartItems, Boolean(finalCoupon));
 
     setSubmitting(true);
     const orderId = createOrderId();
@@ -169,9 +212,22 @@ export default function CartDrawer({ open, onClose }: Props) {
       timeStyle: "short",
     });
 
-    const itemsSummary = effectiveItems
+    const itemsSummary = items
       .map((i) => `${i.name} (${i.size} × ${i.qty})`)
       .join(" | ");
+
+    const hasAnyCustom = unitSlots.some((s) => s.wantsCustom);
+    const customTextSummary = !hasAnyCustom
+      ? "No"
+      : unitSlots.length === 1
+      ? unitSlots[0].customText.trim().toUpperCase()
+      : unitSlots
+          .map((s) =>
+            s.wantsCustom
+              ? `${s.ordinalLabel} (${s.item.size}): ${s.customText.trim().toUpperCase()}`
+              : `${s.ordinalLabel} (${s.item.size}): No`
+          )
+          .join(" | ");
 
     const discountParts: string[] = [];
     if (submitTotals.bulkDiscount > 0) {
@@ -180,7 +236,7 @@ export default function CartDrawer({ open, onClose }: Props) {
       );
     }
     if (submitTotals.couponDiscount > 0 && finalCoupon) {
-      discountParts.push(`Referral ${finalCoupon} (-₹${submitTotals.couponDiscount})`);
+      discountParts.push(`CR Code ${finalCoupon} (-₹${submitTotals.couponDiscount})`);
     }
     const discountSummary = discountParts.length > 0 ? discountParts.join(" + ") : "None";
 
@@ -190,8 +246,8 @@ export default function CartDrawer({ open, onClose }: Props) {
       phone,
       itemsSummary,
       totalQty: totalItems,
-      hasCustomText: isCustomYes,
-      customText: isCustomYes ? cleanBackText : "",
+      hasCustomText: hasAnyCustom,
+      customText: hasAnyCustom ? customTextSummary : "",
       discountSummary,
       couponCode: finalCoupon,
       totalAmount: submitTotals.finalTotal,
@@ -208,7 +264,7 @@ export default function CartDrawer({ open, onClose }: Props) {
         Phone_Number: `+91 ${phone}`,
         Items_Ordered: itemsSummary,
         Total_Quantity: totalItems,
-        Backside_Custom_Text: isCustomYes ? `Yes — ${cleanBackText}` : "No",
+        Backside_Custom_Text: customTextSummary,
         Discount_Applied: discountSummary,
         Final_Total: `₹${submitTotals.finalTotal.toLocaleString("en-IN")}`,
       },
@@ -221,8 +277,8 @@ export default function CartDrawer({ open, onClose }: Props) {
       phone,
       itemsSummary,
       totalQty: totalItems,
-      hasCustomText: isCustomYes,
-      customText: cleanBackText,
+      hasCustomText: hasAnyCustom,
+      customTextSummary,
       discountSummary,
       finalTotal: submitTotals.finalTotal,
     });
@@ -232,8 +288,8 @@ export default function CartDrawer({ open, onClose }: Props) {
   const handleCloseDrawer = () => {
     if (confirmedOrder) {
       setConfirmedOrder(null);
-      setBackTextInput(null);
-      setWantsBackTextChoice(null);
+      setSlotChoices({});
+      setSlotTexts({});
       setCouponFeedback(null);
       setFormError("");
     }
@@ -308,9 +364,11 @@ export default function CartDrawer({ open, onClose }: Props) {
                   <strong className="text-[#1E1614] text-right">{confirmedOrder.itemsSummary}</strong>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#6E5D53]">Backside Print</span>
-                  <strong className="text-[#1E1614]">
-                    {confirmedOrder.hasCustomText ? `Yes — "${confirmedOrder.customText}"` : "No"}
+                  <span className="text-[#6E5D53] shrink-0">Backside Print</span>
+                  <strong className="text-[#1E1614] text-right">
+                    {confirmedOrder.hasCustomText
+                      ? confirmedOrder.customTextSummary
+                      : "No (Standard)"}
                   </strong>
                 </div>
                 <div className="flex justify-between gap-2">
@@ -327,7 +385,7 @@ export default function CartDrawer({ open, onClose }: Props) {
 
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#F3ECE0] border border-[#E2D6C3] text-[11px] font-semibold text-[#781215]">
                 <PhoneCall size={13} />
-                No online QR payment needed now — team will connect soon
+                Our team will connect with you shortly
               </div>
 
               <button
@@ -362,63 +420,72 @@ export default function CartDrawer({ open, onClose }: Props) {
             <form id="dtu-cart-buy-form" onSubmit={handleBuyHoodie} className="space-y-4">
               {/* Items */}
               <div className="space-y-2.5">
-                {effectiveItems.map((item) => (
-                  <div
-                    key={`${item.productId}-${item.color}-${item.size}`}
-                    className="flex gap-3 bg-white rounded-2xl border border-[#E2D6C3] p-3.5 shadow-xs"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-serif font-bold text-base text-[#1E1614] truncate">
-                        {item.name}
-                      </h4>
-                      <p className="text-[#6E5D53] text-xs mt-0.5">
-                        Size {item.size}
-                        {isCustomYes && backText.trim()
-                          ? ` • Back: ${backText.trim().toUpperCase()}`
-                          : " • Standard Back"}
-                      </p>
-                      <p className="font-bold text-sm text-[#781215] mt-1.5">
-                        ₹{(item.price * item.qty).toLocaleString("en-IN")}
-                        <span className="text-[10px] font-normal text-[#6E5D53] ml-1.5">
-                          (₹{item.price.toLocaleString("en-IN")} each)
-                        </span>
-                      </p>
-                    </div>
+                {items.map((item) => {
+                  const catalogMatch =
+                    products.find(
+                      (p) =>
+                        p.id === item.productId ||
+                        p.name.toLowerCase() === item.name.toLowerCase()
+                    ) || products[0];
+                  const baseUnitPrice = catalogMatch?.price ?? 1149;
+                  const matchingSlots = unitSlots.filter((s) => s.item === item);
+                  const rowTotal = matchingSlots.reduce(
+                    (sum, s) => sum + s.baseUnitPrice + (s.wantsCustom ? CUSTOM_BACK_TEXT_EXTRA : 0),
+                    0
+                  );
 
-                    <div className="flex flex-col items-end justify-between">
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.productId, item.color, item.size)}
-                        className="text-[#9B8B7E] hover:text-[#781215] transition-colors cursor-pointer p-1"
-                        aria-label="Remove"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                      <div className="flex items-center border border-[#E2D6C3] rounded-full bg-[#FAF6EE]">
+                  return (
+                    <div
+                      key={`${item.productId}-${item.color}-${item.size}`}
+                      className="flex gap-3 bg-white rounded-2xl border border-[#E2D6C3] p-3.5 shadow-xs"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-serif font-bold text-base text-[#1E1614] truncate">
+                          {item.name}
+                        </h4>
+                        <p className="text-[#6E5D53] text-xs mt-0.5">
+                          Size {item.size} • Base ₹{baseUnitPrice.toLocaleString("en-IN")}/hoodie
+                        </p>
+                        <p className="font-bold text-sm text-[#781215] mt-1.5">
+                          ₹{rowTotal.toLocaleString("en-IN")}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col items-end justify-between">
                         <button
                           type="button"
-                          onClick={() => updateQty(item.productId, item.color, item.size, item.qty - 1)}
-                          className="p-1.5 hover:text-[#781215] transition-colors cursor-pointer"
-                          aria-label="Decrease"
+                          onClick={() => removeItem(item.productId, item.color, item.size)}
+                          className="text-[#9B8B7E] hover:text-[#781215] transition-colors cursor-pointer p-1"
+                          aria-label="Remove"
                         >
-                          <Minus size={12} />
+                          <Trash2 size={14} />
                         </button>
-                        <span className="px-2.5 text-xs font-bold text-[#1E1614]">{item.qty}</span>
-                        <button
-                          type="button"
-                          onClick={() => updateQty(item.productId, item.color, item.size, item.qty + 1)}
-                          className="p-1.5 hover:text-[#781215] transition-colors cursor-pointer"
-                          aria-label="Increase"
-                        >
-                          <Plus size={12} />
-                        </button>
+                        <div className="flex items-center border border-[#E2D6C3] rounded-full bg-[#FAF6EE]">
+                          <button
+                            type="button"
+                            onClick={() => updateQty(item.productId, item.color, item.size, item.qty - 1)}
+                            className="p-1.5 hover:text-[#781215] transition-colors cursor-pointer"
+                            aria-label="Decrease"
+                          >
+                            <Minus size={12} />
+                          </button>
+                          <span className="px-2.5 text-xs font-bold text-[#1E1614]">{item.qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => updateQty(item.productId, item.color, item.size, item.qty + 1)}
+                            className="p-1.5 hover:text-[#781215] transition-colors cursor-pointer"
+                            aria-label="Increase"
+                          >
+                            <Plus size={12} />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
-              {/* Step 1 & 2: User Details + Optional Backside Text */}
+              {/* Step 1 & 2: User Details + Per-Hoodie Backside Text */}
               <div className="bg-white border border-[#E2D6C3] rounded-2xl p-4 space-y-3 shadow-xs">
                 <p className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#781215]">
                   Your Details
@@ -436,7 +503,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                       setCustomerName(e.target.value);
                       if (formError) setFormError("");
                     }}
-                    placeholder="e.g. Manas Gupta"
+                    placeholder="e.g. Harsh Chaubey"
                     className={inputClass}
                   />
                 </div>
@@ -462,68 +529,92 @@ export default function CartDrawer({ open, onClose }: Props) {
                   </div>
                 </div>
 
-                {/* Optional backside print Yes / No */}
-                <div className="pt-1">
-                  <label className="text-[11px] font-bold text-[#6E5D53] tracking-[0.12em] uppercase block mb-1.5">
-                    Print custom text on backside? (Optional • +₹100/hoodie)
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWantsBackTextChoice("no");
-                        if (formError) setFormError("");
-                      }}
-                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
-                        wantsBackText === "no"
-                          ? "bg-[#1E1614] text-[#FAF6EE] border-[#1E1614]"
-                          : "bg-[#FAF6EE] text-[#1E1614] border-[#E2D6C3] hover:border-[#781215]"
-                      }`}
-                    >
-                      No (Standard)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWantsBackTextChoice("yes");
-                        if (formError) setFormError("");
-                      }}
-                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
-                        wantsBackText === "yes"
-                          ? "bg-[#781215] text-[#FAF6EE] border-[#781215]"
-                          : "bg-[#FAF6EE] text-[#1E1614] border-[#E2D6C3] hover:border-[#781215]"
-                      }`}
-                    >
-                      Yes (+₹100)
-                    </button>
-                  </div>
-                </div>
-
-                {wantsBackText === "yes" && (
-                  <div className="animate-fade-in">
-                    <label className="text-[11px] font-bold text-[#781215] tracking-[0.12em] uppercase block mb-1">
-                      What text do you want? *
+                {/* Per-hoodie optional backside print */}
+                <div className="pt-2 border-t border-[#E2D6C3]/80 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold text-[#6E5D53] tracking-[0.12em] uppercase">
+                      {unitSlots.length > 1
+                        ? "Backside name print per hoodie (Optional)"
+                        : "Print custom text on backside? (Optional)"}
                     </label>
-                    <input
-                      type="text"
-                      maxLength={20}
-                      value={backText}
-                      onChange={(e) => {
-                        setBackTextInput(e.target.value);
-                        if (formError) setFormError("");
-                      }}
-                      placeholder="e.g. MANAS"
-                      className={`${inputClass} uppercase tracking-wider font-bold`}
-                    />
+                    <span className="text-[10px] font-semibold text-[#781215] shrink-0">
+                      +₹100 / hoodie
+                    </span>
                   </div>
-                )}
+
+                  {unitSlots.map((slot) => (
+                    <div
+                      key={slot.slotKey}
+                      className="rounded-xl bg-[#FAF6EE] border border-[#E2D6C3] p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#1E1614]">
+                          {unitSlots.length > 1
+                            ? `${slot.ordinalLabel} (Size ${slot.item.size})`
+                            : `Custom Back Print (Size ${slot.item.size})`}
+                        </span>
+                        <div className="inline-flex rounded-lg border border-[#E2D6C3] bg-white p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSlotChoices((prev) => ({ ...prev, [slot.slotKey]: "no" }));
+                              if (formError) setFormError("");
+                            }}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                              !slot.wantsCustom
+                                ? "bg-[#1E1614] text-[#FAF6EE]"
+                                : "text-[#6E5D53] hover:text-[#1E1614]"
+                            }`}
+                          >
+                            No
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSlotChoices((prev) => ({ ...prev, [slot.slotKey]: "yes" }));
+                              if (formError) setFormError("");
+                            }}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                              slot.wantsCustom
+                                ? "bg-[#781215] text-[#FAF6EE]"
+                                : "text-[#6E5D53] hover:text-[#781215]"
+                            }`}
+                          >
+                            Yes (+₹100)
+                          </button>
+                        </div>
+                      </div>
+
+                      {slot.wantsCustom && (
+                        <div className="animate-fade-in">
+                          <input
+                            type="text"
+                            maxLength={20}
+                            value={slot.customText}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setSlotTexts((prev) => ({ ...prev, [slot.slotKey]: val }));
+                              if (formError) setFormError("");
+                            }}
+                            placeholder={
+                              unitSlots.length > 1
+                                ? `What text do you want on ${slot.ordinalLabel}?`
+                                : "What text do you want? (e.g. MANAS)"
+                            }
+                            className="w-full bg-white border border-[#D4C5B2] rounded-xl px-3 py-2 text-xs text-[#1E1614] uppercase tracking-wider font-bold placeholder:normal-case placeholder:tracking-normal placeholder:font-normal placeholder:text-[#A49486] focus:border-[#781215] outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              {/* Step 3: Referral Coupon & Bundle Discounts */}
+              {/* Step 3: CR Code & Bundle Discounts */}
               <div className="bg-white border border-[#E2D6C3] rounded-2xl p-4 space-y-2.5 shadow-xs">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#781215]">
-                    Discounts &amp; Referral Coupon
+                    Discounts &amp; CR Code
                   </p>
                   <span className="text-[10px] font-semibold text-[#6E5D53]">
                     Min ₹1,049 / hoodie
@@ -571,7 +662,7 @@ export default function CartDrawer({ open, onClose }: Props) {
 
                 {!referralEligible ? (
                   <p className="text-[11px] text-emerald-700 font-medium">
-                    ✓ Bundle deal active for {totalItems} hoodies! (CR ₹50 referral only applies on 1–2 hoodies.)
+                    ✓ Bundle deal active for {totalItems} hoodies! (CR ₹50 discount applies only on 1–2 hoodies.)
                   </p>
                 ) : couponFeedback ? (
                   <p
@@ -589,7 +680,10 @@ export default function CartDrawer({ open, onClose }: Props) {
 
                 <div className="space-y-1.5 pt-2 border-t border-[#E2D6C3] text-xs">
                   <div className="flex items-center justify-between text-[#6E5D53]">
-                    <span>Subtotal ({totalItems} {totalItems === 1 ? "hoodie" : "hoodies"})</span>
+                    <span>
+                      Subtotal ({totalItems} {totalItems === 1 ? "hoodie" : "hoodies"}
+                      {customCount > 0 ? ` • ${customCount} custom print` : ""})
+                    </span>
                     <span>₹{computedSubtotal.toLocaleString("en-IN")}</span>
                   </div>
                   {bulkDiscount > 0 && (
@@ -604,7 +698,7 @@ export default function CartDrawer({ open, onClose }: Props) {
                   )}
                   {couponDiscount > 0 && (
                     <div className="flex items-center justify-between text-emerald-700 font-semibold">
-                      <span>CR / Team Referral ({appliedCoupon})</span>
+                      <span>CR Code ({appliedCoupon})</span>
                       <span>-₹{couponDiscount.toLocaleString("en-IN")}</span>
                     </div>
                   )}
