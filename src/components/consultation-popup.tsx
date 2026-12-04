@@ -72,8 +72,8 @@ export default function ConsultationPopup() {
       source: "10s Product Details Popup",
     });
 
-    // Optional backup notification (silent best-effort)
-    void sendEmailNotification({
+    // Optional backup notification + fallback sheet sync
+    const emailOk = await sendEmailNotification({
       subject: `📞 Callback Request: +91 ${phone}${cleanName ? ` (${cleanName})` : ""}`,
       skipSheets: sheetRes.ok,
       data: {
@@ -84,6 +84,15 @@ export default function ConsultationPopup() {
     });
 
     setSubmitting(false);
+    if (sheetRes.configured && !sheetRes.ok) {
+      setError("Could not save to Google Sheet right now. Please try again.");
+      return;
+    }
+    if (!sheetRes.ok && !emailOk) {
+      setError("Unable to submit right now. Please try again.");
+      return;
+    }
+
     setSubmitted(true);
     try {
       localStorage.setItem(DONE_KEY, "1");

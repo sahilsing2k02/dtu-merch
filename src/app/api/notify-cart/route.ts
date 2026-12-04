@@ -120,10 +120,21 @@ export async function POST(req: Request) {
     const errors: string[] = [];
     let sheetsSynced = false;
 
-    if (fields.Event === "Campus Pick-up Reservation" && !data._skipSheets) {
+    if (!data._skipSheets) {
       try {
-        const sheetRes = await appendToGoogleSheet(sheetPayloadFromNotifyFields(fields));
-        sheetsSynced = sheetRes.configured;
+        if (fields.Event === "Campus Pick-up Reservation") {
+          const sheetRes = await appendToGoogleSheet(sheetPayloadFromNotifyFields(fields));
+          sheetsSynced = sheetRes.configured;
+        } else if (fields.Event === "Consultation Call Request (10s Popup)") {
+          const sheetRes = await appendToGoogleSheet({
+            sheetType: "consultation",
+            name: String(fields.Name || "Website Visitor"),
+            phone: String(fields.Phone || "").replace(/^\+?91\s*/, "").trim(),
+            source: "10s Product Details Popup",
+            timestampIst: String(fields["Timestamp (IST)"] || ""),
+          });
+          sheetsSynced = sheetRes.configured;
+        }
       } catch (err) {
         const msg = `sheets: ${err instanceof Error ? err.message : String(err)}`;
         console.error("[Notify Sheets fallback error]", msg);

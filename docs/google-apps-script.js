@@ -1,20 +1,38 @@
 /**
  * Google Apps Script for DTU Merch — 2-Sheet Live Workbook (Consultations + Orders)
- * Sheet URL: https://docs.google.com/spreadsheets/d/1QVuh69GuBCRsu_iYYmHqTrTqj1GhqavBiRUu6sWNk4M/edit
+ * Sheet URL: https://docs.google.com/spreadsheets/d/1zwGQNOORUh4UV1SUN2V2oalitla5ynJOIscYFkSRAYk/edit?usp=sharing
  *
- * Setup / Update (Zero-Backend Direct Integration):
- * 1. Open the Google Sheet -> Extensions -> Apps Script.
- * 2. Replace Code.gs with this script and Save.
- * 3. Deploy -> Manage deployments -> Edit (pencil) -> Version: New version -> Deploy
- *    (First time: Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone).
+ * Setup / Update:
+ * 1. Open https://docs.google.com/spreadsheets/d/1zwGQNOORUh4UV1SUN2V2oalitla5ynJOIscYFkSRAYk/edit?usp=sharing
+ * 2. Extensions -> Apps Script -> replace Code.gs with this script and Save.
+ * 3. Deploy -> New deployment (or Manage deployments -> Edit -> New version) -> Web app
+ *    - Execute as: Me
+ *    - Who has access: Anyone
  * 4. Copy the Web App URL (https://script.google.com/macros/s/.../exec) into:
- *    NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL in .env.local (and Vercel env vars).
+ *    GOOGLE_SHEETS_WEBHOOK_URL (and optionally NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL)
+ *    in .env.local and Vercel Project Settings -> Environment Variables.
  */
+
+var TARGET_SPREADSHEET_ID = "1zwGQNOORUh4UV1SUN2V2oalitla5ynJOIscYFkSRAYk";
+
+function getTargetSpreadsheet() {
+  try {
+    return SpreadsheetApp.openById(TARGET_SPREADSHEET_ID);
+  } catch (_) {
+    return SpreadsheetApp.getActiveSpreadsheet();
+  }
+}
 
 function getOrCreateTab(ss, tabName, headers) {
   var sheet = ss.getSheetByName(tabName);
   if (!sheet) {
-    sheet = ss.insertSheet(tabName);
+    var first = ss.getSheets()[0];
+    if (tabName === "Consultations" && first && first.getName() === "Sheet1" && first.getLastRow() === 0) {
+      first.setName(tabName);
+      sheet = first;
+    } else {
+      sheet = ss.insertSheet(tabName);
+    }
   }
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
@@ -29,7 +47,7 @@ function doPost(e) {
   lock.waitLock(10000);
 
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getTargetSpreadsheet();
     var data = JSON.parse(e.postData.contents || "{}");
     var sheetType = String(data.sheetType || "order").toLowerCase();
 
