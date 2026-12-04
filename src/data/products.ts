@@ -79,17 +79,17 @@ export const HOODIE_DESIGNS: HoodieDesignSpec[] = [
     isReplicaPlaceholder: false,
     gallery: [
       {
-        src: "/images/classico-black-front.jpg",
-        alt: "Daylight front DTU Delhi arched print and black hood drawstrings close-up",
+        src: "/images/daylight-front.jpg",
+        alt: "Daylight front DTU Delhi Technological University arched print and black hood drawstrings close-up",
         label: "Front & Cords",
       },
       {
-        src: "/images/classico-black-back.jpg",
+        src: "/images/daylight-back.jpg",
         alt: "Daylight back Class of 27 vertical spine print close-up",
         label: "Back Spine",
       },
       {
-        src: "/images/classico-black-fleece.jpg",
+        src: "/images/daylight-fleece.jpg",
         alt: "Daylight 400 GSM heavy brushed cotton fleece and ribbed cuff stitching close-up",
         label: "400 GSM Fleece",
       },
@@ -202,7 +202,7 @@ export const products: HoodieProduct[] = [
     discountPerUnit: 0,
     inStock: true,
     specs: ["400 GSM FLEECE", "CLASS OF '27 SPINE", "CREAM VARSITY NAME"],
-    image: "/images/classico-black-front.jpg",
+    image: "/images/daylight-front.jpg",
     colors: [
       {
         name: "Jet Black • Daylight",
